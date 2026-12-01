@@ -2,6 +2,8 @@
 
 ## Storage analysis development
 
+The 2026-12-01 Ragnarok+ catalog refresh is available through the catalog updater. It supplies HP and attack for all 478 catalog monsters and restores their spawn links. The development client uses barter images as fallbacks for item lists, marks hover-item shortcuts as BETA with no default assignments, and includes Storage Analysis in Navigation preferences. With the preference enabled, Storage Analysis is visible but disabled on other servers.
+
 The approved storage prototype is implemented in the native Storage and Crafting workspaces. The compact overview, filters and item/card layouts use the existing theme and live catalog data.
 
 The `integration/storage-analysis` branch contains the selected storage workspace and crafting assistant improvements. Review on Windows with a real Ragnarok+ account, current market cache, both game modes and the installed item, quest and barter catalogs. Verify narrow layout and both themes before considering publication.
@@ -96,7 +98,7 @@ Storage refresh opens the shared Ragnarok+ sign-in window when the site redirect
 - Gold Goblin matches Statistics session controls and supports excluding the selected item without replacing its price source.
 - Database search modes use section tabs. The star inside the card’s top-right corner opens a themed, color-coded checklist contained in the card window. Create new opens a themed dialog and bookmarks the current card in the new list. List management remains available from Favorites.
 - The icon picker opens profession choices from the whole field and filters them without rewriting the editable query.
-- The published Ragnarok+ archive tagged catalog-ragnarokplus-2026-11-22 has 478 monsters with no HP or attack values. The current collector takes identity and experience from the index and exports drops and spawns from each card, but only uses Combat Stats as a page readiness signal. The UI marks missing combat data. Importing combat stats requires an updated collector and a new catalog snapshot.
+- The original 2026-11-22 Ragnarok+ archive had 478 monsters with no HP or attack values. The current collector takes identity and experience from the index and exports drops and spawns from each card, but only uses Combat Stats as a page readiness signal. The UI marks missing combat data. The 2026-12-01 collector snapshot resolved that gap in the downloadable catalog.
 
 ## Refreshed quest snapshot and equipment icon picker
 
