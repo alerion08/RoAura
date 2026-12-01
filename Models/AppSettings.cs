@@ -499,32 +499,58 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     public void SyncBuffPanelGroups()
     {
-        var groupNumbers = Effects
-            .Where(effect => effect.GroupNumber > 0)
-            .Select(effect => effect.GroupNumber).Distinct().OrderBy(number => number).ToList();
+        var members = Effects.Where(effect => effect.ShowOnBuffPanel && effect.GroupNumber > 0)
+            .ToLookup(effect => effect.GroupNumber);
 
-        foreach (var number in groupNumbers)
+        foreach (var number in members.Select(group => group.Key).Order())
         {
-            var group = BuffPanelGroups.FirstOrDefault(item => item.GroupNumber == number);
-            if (group is null)
+            if (BuffPanelGroups.Any(group => group.GroupNumber == number)) continue;
+            BuffPanelGroups.Add(new BuffPanelGroup
             {
-                group = new BuffPanelGroup
-                {
-                    GroupNumber = number,
-                    X = 900,
-                    Y = 360 + BuffPanelGroups.Count * 58
-                };
-                BuffPanelGroups.Add(group);
-            }
-
-            group.Effects.Clear();
-            foreach (var effect in Effects.Where(effect => effect.Enabled &&
-                         effect.ShowOnBuffPanel && effect.GroupNumber == number))
-                group.Effects.Add(effect);
+                GroupNumber = number,
+                X = 900,
+                Y = 360 + BuffPanelGroups.Count * 58
+            });
         }
 
-        foreach (var group in BuffPanelGroups.Where(group => !groupNumbers.Contains(group.GroupNumber)))
+        foreach (var group in BuffPanelGroups)
+        {
+            var ordered = members[group.GroupNumber].Where(effect => effect.Enabled)
+                .OrderBy(effect => effect.BuffPanelOrder).ToArray();
+            if (group.Effects.SequenceEqual(ordered)) continue;
             group.Effects.Clear();
+            foreach (var effect in ordered) group.Effects.Add(effect);
+        }
+    }
+
+    internal bool RemoveBuffPanel(BuffPanelGroup group)
+    {
+        if (!BuffPanelGroups.Contains(group)) return false;
+        foreach (var effect in Effects.Where(effect => effect.GroupNumber == group.GroupNumber))
+        {
+            effect.ShowOnBuffPanel = false;
+            effect.BuffPanelOrder = 0;
+        }
+
+        OverlayPanels.Remove($"buff:{group.GroupNumber}");
+        return BuffPanelGroups.Remove(group);
+    }
+
+    internal bool MoveBuffPanelEffect(BuffPanelGroup group, TrackedEffect effect, int destination)
+    {
+        var source = group.Effects.IndexOf(effect);
+        if (source < 0 || destination < 0 || destination >= group.Effects.Count || source == destination)
+            return false;
+
+        var ordered = Effects.Where(member => member.ShowOnBuffPanel && member.GroupNumber == group.GroupNumber)
+            .OrderBy(member => member.BuffPanelOrder).ToList();
+        var target = ordered.IndexOf(group.Effects[destination]);
+        ordered.Remove(effect);
+        ordered.Insert(target, effect);
+        for (var index = 0; index < ordered.Count; index++)
+            ordered[index].BuffPanelOrder = index - ordered.Count;
+        group.Effects.Move(source, destination);
+        return true;
     }
 
     public void SyncRewardGroups()

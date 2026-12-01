@@ -173,6 +173,9 @@
     <sys:String x:Key="EffectPanelsIndependent">Каждая панель настраивается независимо</sys:String>
     <sys:String x:Key="AddPanel">Добавить панель</sys:String>
     <sys:String x:Key="EffectPanelSettingsHint">Настройки применяются только к выбранной панели.</sys:String>
+    <sys:String x:Key="BuffPanelRows">Количество рядов</sys:String>
+    <sys:String x:Key="BuffPanelEffectsPerRow">Эффектов в ряду</sys:String>
+    <sys:String x:Key="BuffPanelAutoLayout">0 — автоматически. При нехватке места сетка расширяется.</sys:String>
     <sys:String x:Key="PanelPreview">Предпросмотр панели</sys:String>
     <sys:String x:Key="TestPanel">Проверить панель</sys:String>
     <sys:String x:Key="PanelEffects">Эффекты этой панели</sys:String>
@@ -304,7 +307,7 @@
     <sys:String x:Key="SelectMvpTimerTitle">Выберите таймер</sys:String>
     <sys:String x:Key="SelectMvpTimerHint">Здесь появятся его время, состояние и параметры уведомления.</sys:String>
     <sys:String x:Key="TimerRunning">таймер идёт</sys:String>
-    <sys:String x:Key="TimerCompleted">завершён — пора проверить MVP</sys:String>
+    <sys:String x:Key="TimerCompleted">завершён — проверьте респавн</sys:String>
     <sys:String x:Key="TimerNotStarted">не запущен</sys:String>
     <sys:String x:Key="TimerState">Состояние таймера</sys:String>
     <sys:String x:Key="TimerSoundTab">Звук</sys:String>

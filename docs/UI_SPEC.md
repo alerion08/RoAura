@@ -22,6 +22,8 @@ Statistics and Gold Goblin use “How does it work?” for their offline videos.
 
 The Effects list offers “Как добавить отслеживание эффекта?” and “Как настроить эффект?” below the search results. The active effect panels tab offers “Как настроить панель активных эффектов?” below the panel list. Each hint opens a centered, resizable window with its own localized title and a matching bundled, silent MP4. Playback starts automatically, loops and stops when the window closes.
 
+Drag the icons in an effect panel preview or use the up/down buttons in its effects list to save a new panel order. Set rows and effects per row independently (0 uses automatic sizing). The panel wraps along its layout direction and expands to keep any overflow visible. Deleting a panel detaches its effects and keeps their notification grouping. In Timers, drag a row onto another row in the current tab to change its saved collection position and restart shortcut number.
+
 ## Effect tracking tutorial — 2026-11-05
 
 The hint below the Effects list is a button labeled “Как добавить отслеживание эффекта?” in Russian and “How do I add effect tracking?” in English. It opens a centered, resizable window over RoAura. The local instructional video plays automatically, repeats and stops when the window closes. The search field keeps its own search tooltip.

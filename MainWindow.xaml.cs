@@ -1950,6 +1950,7 @@ public partial class MainWindow : Window
             GroupNumber = nextNumber, X = source.X + 35, Y = source.Y + 35,
             IconSize = source.IconSize, IconPadding = source.IconPadding, Gap = source.Gap,
             Direction = source.Direction, NotificationDirection = source.NotificationDirection,
+            PanelRows = source.PanelRows, EffectsPerRow = source.EffectsPerRow,
             ActiveOpacityPercent = source.ActiveOpacityPercent, InactiveOpacityPercent = source.InactiveOpacityPercent
         };
         Settings.BuffPanelGroups.Add(copy);
@@ -1964,11 +1965,7 @@ public partial class MainWindow : Window
             T("Удалить выбранную панель? Эффекты останутся в общем списке без панели.",
               "Delete the selected panel? Its effects will remain in the main list without a panel."),
             T("Удаление панели", "Delete panel"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes) return;
-        foreach (var effect in Settings.Effects.Where(item => item.ShowOnBuffPanel && item.GroupNumber == group.GroupNumber))
-            effect.ShowOnBuffPanel = false;
-        Settings.BuffPanelGroups.Remove(group);
-        Settings.SyncBuffPanelGroups();
+        if (answer != MessageBoxResult.Yes || !Settings.RemoveBuffPanel(group)) return;
         if (Settings.BuffPanelGroups.Count > 0) BuffPanelGroupBox.SelectedIndex = 0;
         SaveSettings();
     }
@@ -1976,6 +1973,7 @@ public partial class MainWindow : Window
     private void AddEffectToPanel_Click(object sender, RoutedEventArgs e)
     {
         if (BuffPanelGroupBox.SelectedItem is not BuffPanelGroup group || PanelEffectChoiceBox.SelectedItem is not TrackedEffect effect) return;
+        if (effect.GroupNumber != group.GroupNumber) effect.BuffPanelOrder = 0;
         effect.GroupNumber = group.GroupNumber;
         effect.ShowOnBuffPanel = true;
         effect.Enabled = true;

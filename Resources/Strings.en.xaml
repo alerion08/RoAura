@@ -173,6 +173,9 @@
     <sys:String x:Key="EffectPanelsIndependent">Each panel is configured independently</sys:String>
     <sys:String x:Key="AddPanel">Add panel</sys:String>
     <sys:String x:Key="EffectPanelSettingsHint">These settings apply only to the selected panel.</sys:String>
+    <sys:String x:Key="BuffPanelRows">Number of rows</sys:String>
+    <sys:String x:Key="BuffPanelEffectsPerRow">Effects per row</sys:String>
+    <sys:String x:Key="BuffPanelAutoLayout">0 — automatic. The grid expands when it needs more space.</sys:String>
     <sys:String x:Key="PanelPreview">Panel preview</sys:String>
     <sys:String x:Key="TestPanel">Preview panel</sys:String>
     <sys:String x:Key="PanelEffects">Effects in this panel</sys:String>
@@ -304,7 +307,7 @@
     <sys:String x:Key="SelectMvpTimerTitle">Select a timer</sys:String>
     <sys:String x:Key="SelectMvpTimerHint">Its duration, state and notification settings will appear here.</sys:String>
     <sys:String x:Key="TimerRunning">timer running</sys:String>
-    <sys:String x:Key="TimerCompleted">finished — time to check the MVP</sys:String>
+    <sys:String x:Key="TimerCompleted">finished — check the respawn</sys:String>
     <sys:String x:Key="TimerNotStarted">not started</sys:String>
     <sys:String x:Key="TimerState">Timer state</sys:String>
     <sys:String x:Key="TimerSoundTab">Sound</sys:String>

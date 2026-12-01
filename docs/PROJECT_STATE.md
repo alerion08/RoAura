@@ -6,6 +6,8 @@ The approved storage prototype is implemented in the native Storage and Crafting
 
 The `integration/storage-analysis` branch contains the selected storage workspace and crafting assistant improvements. Review on Windows with a real Ragnarok+ account, current market cache, both game modes and the installed item, quest and barter catalogs. Verify narrow layout and both themes before considering publication.
 
+The same integration branch adds effect panel ordering, configurable grid layout and deletion, timer list reordering and a compact loot-list delete icon. In Ragnarok, verify that preview and in-game order agree and that numbered restart shortcuts follow the saved timer order.
+
 ## Current published baseline — RoAura 3.7.1
 
 - [v3.7.1](https://github.com/alerion08/RoAura/releases/tag/v3.7.1) was published from main commit `59fb53eda45f2961ab02c9156945805be1caaa16` after PR #27. Start subsequent work from current `main`.

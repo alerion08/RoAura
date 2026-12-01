@@ -95,11 +95,27 @@
                         <DataGridTemplateColumn Width="45" CanUserReorder="False" CanUserSort="False" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Width="28" Height="26"
-                                            MinWidth="0" MinHeight="0" Padding="0" Margin="0"
+                                    <Button Width="28" Height="26" Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand"
                                             HorizontalAlignment="Center" VerticalAlignment="Center"
                                             ToolTip="{DynamicResource Delete}" AutomationProperties.Name="{DynamicResource Delete}"
-                                            Visibility="{Binding ItemVisibility}" Click="RemoveItem_Click"/>
+                                            Visibility="{Binding ItemVisibility}" Click="RemoveItem_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="Transparent">
+                                                    <Path x:Name="TrashIcon" Data="M 1,4 H 13 M 5,4 V 2 H 9 V 4 M 3,4 L 4,14 H 10 L 11,4 M 6,7 V 11 M 8,7 V 11"
+                                                          Stroke="{DynamicResource RoTextBrush}" StrokeThickness="1.1"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="TrashIcon" Property="Stroke" Value="{DynamicResource RoBlueBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
