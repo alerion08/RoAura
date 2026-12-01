@@ -1,5 +1,12 @@
 # RoAura 3.8.0 — user guide
 
+## Ragnarok+ Storage Analysis (BETA)
+
+With the Ragnarok+ profile selected, open Storage Analysis and click Refresh. If Ragnarok+ requires sign-in, sign in and click Refresh again. The sign-in button is beside Refresh. Use the Softcore / Hardcore selector to switch inventories. Select an item to review its stock and snapshot history, or open Crafting Assistant to see recipe and barter readiness.
+
+Settings → Hotkeys → Database offers optional shortcuts for looking up the hovered item in the database, selling offers or buying offers. All three BETA shortcuts are unassigned by default.
+
+
 ## MVP and regular monster timers
 
 In **Timers**, or in the in-game add form, select **MVP** or **Monsters**, search by name or ID and select a location. The location is saved with the timer. Its code appears in the overlay, and hovering over the row shows the minimap and marker. Both categories share timer numbers and shortcuts. In **In-game panel**, configure the background (toggle, color, opacity) and border (toggle, color, thickness) separately.
