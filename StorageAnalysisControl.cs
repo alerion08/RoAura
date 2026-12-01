@@ -69,7 +69,10 @@ public sealed partial class StorageAnalysisControl : UserControl
             T("Используется в крафте", "Used in crafting"), T("Используется в задании", "Used in quests") };
         ConfigureToolbar(toolbar);
         toolbar.Children.Add(_mode);
-        toolbar.Children.Add(_load);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        actions.Children.Add(_load);
+        actions.Children.Add(_login);
+        toolbar.Children.Add(actions);
         DockPanel.SetDock(toolbar, Dock.Right);
         header.Children.Add(toolbar);
         header.Children.Add(heading);

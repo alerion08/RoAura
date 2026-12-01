@@ -71,7 +71,6 @@ public sealed partial class StorageAnalysisControl
                 }
             }
         });
-        toolbar.Children.Add(_login);
         toolbar.Children.Add(_lastImport);
         _load.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
         _load.Foreground = Brushes.White;
