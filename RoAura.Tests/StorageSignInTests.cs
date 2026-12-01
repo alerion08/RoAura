@@ -15,6 +15,15 @@ public sealed class StorageSignInTests
     public void RecognizesOnlyRagnarokPlusSignInPage(string url, bool expected) =>
         Assert.Equal(expected, RagnarokPlusMarketWindow.IsSignInPage(url));
 
+    [Theory]
+    [InlineData("https://ragnarok.plus/", true)]
+    [InlineData("https://ragnarok.plus/item-db", true)]
+    [InlineData("https://ragnarok.plus.example/", false)]
+    [InlineData("http://ragnarok.plus/", false)]
+    [InlineData("about:blank", false)]
+    public void StorageUsesOnlyTheRagnarokPlusWebOrigin(string url, bool expected) =>
+        Assert.Equal(expected, RagnarokPlusMarketWindow.IsStorageRequestOrigin(url));
+
     [Fact]
     public void CraftPrefixDefaultsToOnAndSavesIndependentlyOfColorHighlighting()
     {

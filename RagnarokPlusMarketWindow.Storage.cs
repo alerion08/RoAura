@@ -7,28 +7,43 @@ internal sealed partial class RagnarokPlusMarketWindow
 {
     internal async Task<StorageAnalysis.Entry[]> ReadStorageAsync(CancellationToken cancellationToken, IProgress<string>? progress = null)
     {
-        await _operation.WaitAsync(cancellationToken);
-        var wasVisible = IsVisible;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(45));
+        var token = timeout.Token;
+        var gateAcquired = false;
+        var wasVisible = false;
         var needsLogin = false;
+        var stage = "browser-queue";
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(45));
-            var token = timeout.Token;
+            await _operation.WaitAsync(token);
+            gateAcquired = true;
+            wasVisible = IsVisible;
+            stage = "browser-initialization";
             if (!IsVisible) ShowBackground();
-            await InitializeAsync();
-            try { await NavigateAsync(new Uri(Home, "storage"), token); }
-            catch (IOException) when (IsSignInPage(_browser.CoreWebView2.Source))
+            await InitializeAsync().WaitAsync(token);
+
+            // Use a public same-origin page. The protected storage page can
+            // cancel navigation before WebView2 exposes the sign-in redirect.
+            stage = "public-page";
+            var core = _browser.CoreWebView2;
+            if (IsSignInPage(core.Source)) throw new RagnarokPlusSignInRequiredException();
+            if (!IsStorageRequestOrigin(core.Source))
             {
-                throw new RagnarokPlusSignInRequiredException();
+                try { await NavigateAsync(Home, token); }
+                catch (IOException) when (IsSignInPage(core.Source))
+                {
+                    throw new RagnarokPlusSignInRequiredException();
+                }
             }
-            EnsurePage("/storage", interactive: false);
+            EnsureStorageRequestOrigin(core.Source);
+            stage = "storage-api";
             const string start = """
                 (() => {
-                    if (location.origin !== 'https://ragnarok.plus' || location.pathname.replace(/\/$/, '') !== '/storage') return false;
+                    if (location.origin !== 'https://ragnarok.plus') return false;
                     window.__roAuraStorage = null;
                     window.__roAuraStorageProgress = null;
-                    fetch('/api/account/storage', {credentials: 'same-origin', cache: 'no-store'}).then(async response => {
+                    fetch('/api/account/storage', {credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(20000)}).then(async response => {
                         const finalUrl = new URL(response.url || location.href);
                         if (finalUrl.origin === location.origin && finalUrl.pathname.replace(/\/$/, '') === '/login') {
                             window.__roAuraStorage = {Status: 401};
@@ -64,14 +79,16 @@ internal sealed partial class RagnarokPlusMarketWindow
                     return true;
                 })()
                 """;
-            var core = _browser.CoreWebView2;
             if (await core.ExecuteScriptAsync(start).WaitAsync(token) != "true")
+            {
+                EnsureStorageRequestOrigin(core.Source);
                 throw new InvalidDataException("Could not start the Ragnarok+ storage request.");
+            }
             string? previousProgress = null;
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                EnsurePage("/storage", interactive: false);
+                EnsureStorageRequestOrigin(core.Source);
                 var json = await core.ExecuteScriptAsync("window.__roAuraStorage ?? null").WaitAsync(token);
                 if (json != "null")
                 {
@@ -86,6 +103,7 @@ internal sealed partial class RagnarokPlusMarketWindow
                 var current = await core.ExecuteScriptAsync("window.__roAuraStorageProgress ?? null").WaitAsync(token);
                 if (current != "null" && current != previousProgress)
                 {
+                    stage = "storage-metadata";
                     previousProgress = current;
                     using var state = JsonDocument.Parse(current);
                     var group = state.RootElement.TryGetProperty("Group", out var storage) ? storage.GetString() : "Ragnarok+";
@@ -100,10 +118,32 @@ internal sealed partial class RagnarokPlusMarketWindow
             needsLogin = true;
             throw;
         }
+        catch (OperationCanceledException ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Ragnarok+ storage timed out at {stage}.", ex);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DebugLog.Write($"RAGNAROK+ STORAGE: stage={stage}; error={ex.GetType().Name}");
+            throw;
+        }
         finally
         {
-            if (!wasVisible && !needsLogin && IsVisible) Hide();
-            _operation.Release();
+            if (gateAcquired)
+            {
+                try { if (!wasVisible && !needsLogin && IsVisible) Hide(); }
+                finally { _operation.Release(); }
+            }
         }
     }
+
+    internal static bool IsStorageRequestOrigin(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var source) && IsRagnarokPlus(source);
+
+    private static void EnsureStorageRequestOrigin(string? url)
+    {
+        if (IsSignInPage(url)) throw new RagnarokPlusSignInRequiredException();
+        if (!IsStorageRequestOrigin(url)) throw new InvalidDataException("Unexpected Ragnarok+ page.");
+    }
+
 }

@@ -14,7 +14,7 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
     private static readonly Uri Home = new($"https://{Host}/");
     private readonly WebView2 _browser = new();
     private readonly SemaphoreSlim _operation = new(1, 1);
-    private bool _initialized;
+    private Task? _initialization;
     private static readonly System.Net.Http.HttpClient MapClient = new() { Timeout = TimeSpan.FromSeconds(4) };
 
     public RagnarokPlusMarketWindow()
@@ -248,9 +248,15 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         }
     }
 
-    private async Task InitializeAsync()
+    private Task InitializeAsync()
     {
-        if (_initialized) return;
+        if (_initialization is null || _initialization.IsFaulted || _initialization.IsCanceled)
+            _initialization = InitializeCoreAsync();
+        return _initialization;
+    }
+
+    private async Task InitializeCoreAsync()
+    {
         var directory = Path.Combine(AppEnvironment.LocalDirectory, "RagnarokPlusWebView");
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: directory);
         await _browser.EnsureCoreWebView2Async(environment);
@@ -265,7 +271,6 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
                 e.Cancel = true;
         };
         core.NewWindowRequested += (_, e) => e.Handled = true;
-        _initialized = true;
     }
 
     private async Task NavigateAsync(Uri uri, CancellationToken cancellationToken)
