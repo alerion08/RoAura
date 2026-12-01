@@ -212,7 +212,7 @@ Settings → General stores a server UTC offset. The timer wizard can interpret 
 
 - Ragnarok+ supports independent watch rules for the same item on both shop sides. Buying rules use a minimum price. The item card has a separate buying watch action, and watch history identifies the shop side. Gold Goblin uses selling offers for Vending Price.
 - Gold Goblin shows session quantity, unit price and total value.
-- Ragnarok+ Steal tracking is under Statistics → Appearance → General settings. The saved-session loot details show stolen and regular quantities and values when the session contains stolen items.
+- Statistics → Appearance → General settings groups the [Q], [C] and [S] options under Prefix settings. [S] controls Ragnarok+ Steal tracking. The craft material color highlight has its own checkbox in General settings. The saved-session loot details show stolen and regular quantities and values when the session contains stolen items.
 - The Price History column in Price Rules sizes to its header and button content.
 - NPC price, Overcharge, Vending price and manual rule behavior remain distinct.
 - Overcharge levels are 0–10.
@@ -248,8 +248,7 @@ need a fresh observed login rather than reusing the previous CID.
 
 Settings tabs start with Basic and Appearance, followed by Hotkeys, Character Manager and Navigation. Basic binds
 the same model as Home. Hotkeys are grouped by General, Statistics/Gold Goblin, MVP Timers, Database and ROQuestie. Other is last.
-Optional navigation visibility only affects the left menu; unsupported or packet-disabled
-features remain gray/disabled. Home cannot be hidden. Settings is opened by the header button replacing the old
+Optional navigation visibility only affects the left menu. A group heading is hidden when none of its entries are visible. Unsupported or packet-disabled features remain gray/disabled when shown. Home cannot be hidden. Settings is opened by the header button replacing the old
 hotkey legend; it has no sidebar entry.
 
 Every overlay editor offers a collapsed character selector; no checked characters means

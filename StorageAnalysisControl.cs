@@ -62,7 +62,7 @@ public sealed partial class StorageAnalysisControl : UserControl
         var heading = new StackPanel();
         heading.Children.Add(title);
         heading.Children.Add(description);
-        var toolbar = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var toolbar = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         _load.Content = T("Обновить", "Refresh");
         _search.ToolTip = T("Поиск по названию или ID", "Search by name or ID");
         _filter.ItemsSource = new[] { T("Все предметы", "All items"), T("Можно продать", "Can sell"),

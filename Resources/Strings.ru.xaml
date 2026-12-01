@@ -595,7 +595,9 @@
     <sys:String x:Key="QLevelFilter">Base Lv. персонажа</sys:String>
     <sys:String x:Key="QHuntingFaction">Фракция</sys:String>
     <sys:String x:Key="QHuntingReputation">Репутация за квест</sys:String>
-    <sys:String x:Key="ShowQuestLootPrefix">Показывать префикс [Q]</sys:String>
+    <sys:String x:Key="ShowCraftLootPrefix">Показывать префикс [C] — материалы крафта</sys:String>
+    <sys:String x:Key="LootPrefixSettings">Настройки префиксов</sys:String>
+    <sys:String x:Key="ShowQuestLootPrefix">Показывать префикс [Q] — квестовые предметы</sys:String>
     <sys:String x:Key="LootListRename">Переименовать</sys:String>
     <sys:String x:Key="LootListDeleteConfirm">Удалить список «{0}» со всеми предметами и прогрессом?</sys:String>
     <sys:String x:Key="LootListTrackerColumn">Трекер</sys:String>
@@ -896,7 +898,7 @@
     <sys:String x:Key="TimerMapField">Название карты</sys:String>
     <sys:String x:Key="OverlayImport">Импорт</sys:String>
     <sys:String x:Key="OverlayExport">Экспорт</sys:String>
-    <sys:String x:Key="TrackSteal">Отслеживать Steal</sys:String>
+    <sys:String x:Key="TrackSteal">Показывать префикс [S] — отслеживать Steal</sys:String>
     <sys:String x:Key="LootStolenCount">Украдено, шт.</sys:String>
     <sys:String x:Key="LootStolenRevenue">Украдено, z</sys:String>
     <sys:String x:Key="LootRegularCount">Обычная добыча, шт.</sys:String>

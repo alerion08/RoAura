@@ -896,6 +896,7 @@ public partial class OverlayWindow : Window
     {
         RewardKind.Loot => QuestLootPrefix(notification.ItemId) +
             (_settings.ServerProfile == GameServerProfile.RagnarokPlus &&
+                _settings.RewardChannel(RewardKind.Loot)?.ShowCraftLootPrefix == true &&
                 RagnarokPlusCraftMaterials.Contains(notification.ItemId) ? "[C] " : "") +
             (notification.AggregationKey.StartsWith("stolen:", StringComparison.Ordinal) ? "[S] " : "") +
             $"{notification.ItemName} x{notification.Amount:N0}" +

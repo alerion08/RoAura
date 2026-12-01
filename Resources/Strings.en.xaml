@@ -595,7 +595,9 @@
     <sys:String x:Key="QLevelFilter">Character Base Lv.</sys:String>
     <sys:String x:Key="QHuntingFaction">Faction</sys:String>
     <sys:String x:Key="QHuntingReputation">Reputation per quest</sys:String>
-    <sys:String x:Key="ShowQuestLootPrefix">Show [Q] prefix</sys:String>
+    <sys:String x:Key="ShowCraftLootPrefix">Show [C] prefix — crafting materials</sys:String>
+    <sys:String x:Key="LootPrefixSettings">Prefix settings</sys:String>
+    <sys:String x:Key="ShowQuestLootPrefix">Show [Q] prefix — quest items</sys:String>
     <sys:String x:Key="LootListRename">Rename</sys:String>
     <sys:String x:Key="LootListDeleteConfirm">Delete the “{0}” list, its items and progress?</sys:String>
     <sys:String x:Key="LootListTrackerColumn">Tracker</sys:String>
@@ -896,7 +898,7 @@
     <sys:String x:Key="TimerMapField">Map name</sys:String>
     <sys:String x:Key="OverlayImport">Import</sys:String>
     <sys:String x:Key="OverlayExport">Export</sys:String>
-    <sys:String x:Key="TrackSteal">Track Steal</sys:String>
+    <sys:String x:Key="TrackSteal">Show [S] prefix — track Steal</sys:String>
     <sys:String x:Key="LootStolenCount">Stolen qty</sys:String>
     <sys:String x:Key="LootStolenRevenue">Stolen revenue</sys:String>
     <sys:String x:Key="LootRegularCount">Regular loot qty</sys:String>

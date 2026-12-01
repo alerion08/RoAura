@@ -336,7 +336,6 @@ public partial class MainWindow : Window
             (DatabaseNavButton, AppFeature.Database, 8), (QuestsNavButton, AppFeature.Quests, 10) ];
         StorageNavButton.Visibility = Settings.ServerProfile == GameServerProfile.RagnarokPlus ? Visibility.Visible : Visibility.Collapsed;
         if (StorageNavButton.Visibility == Visibility.Collapsed && MainTabs.SelectedIndex == 11) HomeNavButton.IsChecked = true;
-        ServicesNavHeading.Visibility = Visibility.Visible;
         foreach (var (button, feature, i) in destinations)
         {
             var enabled = FeatureAvailability.CanUse(Settings.ServerProfile, Settings.PacketCaptureEnabled, feature);
@@ -349,6 +348,12 @@ public partial class MainWindow : Window
             if (MainTabs.Items[i] is TabItem tab) { tab.Visibility = Visibility.Visible; tab.IsEnabled = enabled; }
             if ((!enabled || button.Visibility != Visibility.Visible) && MainTabs.SelectedIndex == i) HomeNavButton.IsChecked = true;
         }
+
+        OverlaysNavHeading.Visibility = destinations.Any(row => row.Tab is >= 1 and <= 4 &&
+            row.Button.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        ServicesNavHeading.Visibility = StorageNavButton.Visibility == Visibility.Visible ||
+            destinations.Any(row => row.Tab >= 5 && row.Button.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string T(string ru, string en) => Settings.Language == "en" ? en : ru;

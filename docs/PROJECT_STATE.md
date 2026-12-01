@@ -8,6 +8,8 @@ The `integration/storage-analysis` branch contains the selected storage workspac
 
 The same integration branch adds effect panel ordering, configurable grid layout and deletion, timer list reordering and a compact loot-list delete icon. In Ragnarok, verify that preview and in-game order agree and that numbered restart shortcuts follow the saved timer order.
 
+Storage refresh opens the shared Ragnarok+ sign-in window when the site redirects to login or the storage API reports an expired session. The sidebar hides empty group headings, and Statistics groups the loot prefixes in General settings.
+
 ## Current published baseline — RoAura 3.7.1
 
 - [v3.7.1](https://github.com/alerion08/RoAura/releases/tag/v3.7.1) was published from main commit `59fb53eda45f2961ab02c9156945805be1caaa16` after PR #27. Start subsequent work from current `main`.

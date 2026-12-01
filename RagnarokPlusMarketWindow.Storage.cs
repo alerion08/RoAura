@@ -17,14 +17,23 @@ internal sealed partial class RagnarokPlusMarketWindow
             var token = timeout.Token;
             if (!IsVisible) ShowBackground();
             await InitializeAsync();
-            await NavigateAsync(new Uri(Home, "storage"), token);
-            EnsurePage("/storage");
+            try { await NavigateAsync(new Uri(Home, "storage"), token); }
+            catch (IOException) when (IsSignInPage(_browser.CoreWebView2.Source))
+            {
+                throw new RagnarokPlusSignInRequiredException();
+            }
+            EnsurePage("/storage", interactive: false);
             const string start = """
                 (() => {
                     if (location.origin !== 'https://ragnarok.plus' || location.pathname.replace(/\/$/, '') !== '/storage') return false;
                     window.__roAuraStorage = null;
                     window.__roAuraStorageProgress = null;
                     fetch('/api/account/storage', {credentials: 'same-origin', cache: 'no-store'}).then(async response => {
+                        const finalUrl = new URL(response.url || location.href);
+                        if (finalUrl.origin === location.origin && finalUrl.pathname.replace(/\/$/, '') === '/login') {
+                            window.__roAuraStorage = {Status: 401};
+                            return;
+                        }
                         if (!response.ok) { window.__roAuraStorage = {Status: response.status}; return; }
                         window.__roAuraStorageProgress = {Done: 0, Total: 0};
                         const data = await response.json();
@@ -62,19 +71,14 @@ internal sealed partial class RagnarokPlusMarketWindow
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                EnsurePage("/storage");
+                EnsurePage("/storage", interactive: false);
                 var json = await core.ExecuteScriptAsync("window.__roAuraStorage ?? null").WaitAsync(token);
                 if (json != "null")
                 {
                     await core.ExecuteScriptAsync("delete window.__roAuraStorage").WaitAsync(token);
                     using var result = JsonDocument.Parse(json);
                     var status = result.RootElement.GetProperty("Status").GetInt32();
-                    if (status is 401 or 403)
-                    {
-                        ShowInteractive();
-                        core.Navigate(new Uri(Home, "login").AbsoluteUri);
-                        throw new RagnarokPlusSignInRequiredException();
-                    }
+                    if (status is 401 or 403) throw new RagnarokPlusSignInRequiredException();
                     if (status != 200) throw new InvalidDataException($"Ragnarok+ storage request: HTTP {status}.");
                     return StorageAnalysis.Parse(result.RootElement.GetProperty("Data"), result.RootElement.GetProperty("Meta"),
                         (mode, slot, type) => progress?.Report($"{mode} · {slot} · {type}"));
@@ -92,6 +96,7 @@ internal sealed partial class RagnarokPlusMarketWindow
         }
         catch (RagnarokPlusSignInRequiredException)
         {
+            ShowSignInPage();
             needsLogin = true;
             throw;
         }

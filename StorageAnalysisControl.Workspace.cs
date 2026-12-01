@@ -52,6 +52,7 @@ public sealed partial class StorageAnalysisControl
         _session.Text = T("Сессия не проверена", "Session unchecked");
         _session.Margin = new Thickness(6);
         _lastImport.Margin = new Thickness(6);
+        _lastImport.VerticalAlignment = VerticalAlignment.Center;
         _ageTimer.Tick += (_, _) => UpdateAge();
         Unloaded += (_, _) => _ageTimer.Stop();
         _login = Action(T("Войти в Ragnarok+", "Sign in to Ragnarok+"), async () =>

@@ -39,9 +39,9 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         await _operation.WaitAsync();
         try
         {
-            ShowInteractive();
+            if (!IsVisible) ShowBackground();
             await InitializeAsync();
-            _browser.CoreWebView2.Navigate(new Uri(Home, "login").AbsoluteUri);
+            ShowSignInPage();
         }
         finally { _operation.Release(); }
     }
@@ -122,12 +122,23 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         Activate();
     }
 
+    private void ShowSignInPage()
+    {
+        ShowInteractive();
+        if (!IsSignInPage(_browser.CoreWebView2.Source))
+            _browser.CoreWebView2.Navigate(new Uri(Home, "login").AbsoluteUri);
+    }
+
+    internal static bool IsSignInPage(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var source) && IsRagnarokPlus(source) &&
+        source.AbsolutePath.TrimEnd('/') == "/login";
+
     private void EnsurePage(string path, bool interactive = true)
     {
         if (Uri.TryCreate(_browser.CoreWebView2.Source, UriKind.Absolute, out var source) && IsRagnarokPlus(source))
         {
             if (source.AbsolutePath.TrimEnd('/') == path.TrimEnd('/')) return;
-            if (source.AbsolutePath == "/login")
+            if (IsSignInPage(source.AbsoluteUri))
             {
                 if (interactive) ShowInteractive();
                 throw new RagnarokPlusSignInRequiredException();
