@@ -1,5 +1,12 @@
 # Regression checklist
 
+## RoAura 3.8.0 publication
+
+- [x] [Windows publication](https://github.com/alerion08/RoAura/actions/runs/46643123338) passed 496 tests, startup/input checks and clean portable and installer verification.
+- [x] [Public release](https://github.com/alerion08/RoAura/releases/tag/v3.8.0) is the latest stable release with Setup, portable ZIP and checksums.
+- [ ] Verify Storage Analysis with an expired Ragnarok+ session, then refresh both modes and inspect snapshot history.
+- [ ] In Ragnarok, check the effect panel grid and timer order, including restart shortcuts after reordering.
+
 ## RoAura 3.7.1 publication
 
 - [x] [Windows publication](https://github.com/alerion08/RoAura/actions/runs/45878759571) on `59fb53eda45f2961ab02c9156945805be1caaa16` passed 464 tests, portable and installer builds, and silent installation checks.

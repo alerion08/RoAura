@@ -1,27 +1,23 @@
 # Project state
 
-## Storage analysis development
+## Current published baseline — RoAura 3.8.0
 
-The 2026-12-01 Ragnarok+ catalog refresh is available through the catalog updater. It supplies HP and attack for all 478 catalog monsters and restores their spawn links. The development client uses barter images as fallbacks for item lists, marks hover-item shortcuts as BETA with no default assignments, and includes Storage Analysis in Navigation preferences. With the preference enabled, Storage Analysis is visible but disabled on other servers.
+- [v3.8.0](https://github.com/alerion08/RoAura/releases/tag/v3.8.0) was published from main commit `b312a0f6f307709fe750c91e180e5ed96d073071` through PR #29. The latest-release endpoint advertises 3.8.0 and its Setup executable to the updater. Start new work from current main. The released integration branch is historical.
+- This release includes Ragnarok+ Storage Analysis and Crafting Assistant, the redesigned database and barter tools, timer tabs and per-timer restart, configurable effect panels, and optional BETA hover shortcuts. See [release notes](releases/3.8.0.md).
+- [Windows publication](https://github.com/alerion08/RoAura/actions/runs/46643123338) passed 496 tests, startup/input checks, package verification and silent installation. Setup, portable ZIP and SHA-256 checksums are available.
+- The Ragnarok+ catalog updater serves the 2026-12-01 archive with combat stats for 478 monsters and restored spawn links.
+- Live acceptance remains open for an expired Ragnarok+ WebView session, full inventories in both modes, and in-game timer and effect panel interactions.
 
-The approved storage prototype is implemented in the native Storage and Crafting workspaces. The compact overview, filters and item/card layouts use the existing theme and live catalog data.
-
-The `integration/storage-analysis` branch contains the selected storage workspace and crafting assistant improvements. Review on Windows with a real Ragnarok+ account, current market cache, both game modes and the installed item, quest and barter catalogs. Verify narrow layout and both themes before considering publication.
-
-The same integration branch adds effect panel ordering, configurable grid layout and deletion, timer list reordering and a compact loot-list delete icon. In Ragnarok, verify that preview and in-game order agree and that numbered restart shortcuts follow the saved timer order.
-
-Storage refresh opens the shared Ragnarok+ sign-in window when the site redirects to login or the storage API reports an expired session. The storage request uses a public same-origin page in the shared WebView rather than navigating to the protected storage page first. The refresh deadline includes browser queueing and initialization. The sidebar hides empty group headings, and Statistics groups the loot prefixes in General settings.
-
-## Current published baseline — RoAura 3.7.1
+## Previous published baseline — RoAura 3.7.1
 
 - [v3.7.1](https://github.com/alerion08/RoAura/releases/tag/v3.7.1) was published from main commit `59fb53eda45f2961ab02c9156945805be1caaa16` after PR #27. Start subsequent work from current `main`.
 - Ragnarok+ skips post-cast delay status 46 during automatic effect and reminder learning. Existing status IDs continue to be used for live tracking. The owner confirmed the fix in the development build.
 - [Windows publication run](https://github.com/alerion08/RoAura/actions/runs/45878759571) passed 464 tests, startup/input checks, portable and installer builds, and clean installation verification. The release includes the Windows installer, portable archive and checksum manifest.
 - Manual regression checks on the published package include party-member casts on the recipient's client and existing manually configured status IDs.
 
-## Ragnarok+ storage analysis in development
+## Ragnarok+ storage analysis in 3.8.0
 
-- The storage section reads `/storage` on demand in the existing signed-in Ragnarok+ WebView2 session. Inventory is kept in memory. Softcore and Hardcore are analyzed separately across their three slots.
+- Storage Analysis reads the storage API on demand in the shared Ragnarok+ WebView2 session. Item history displays saved snapshots. Softcore and Hardcore are analyzed separately across their three slots.
 - Vending prices use cached listings per mode. Value is the higher of NPC unit price and lowest cached sell listing times quantity. Crafting readiness measures material quantities, excludes recipes under 60%, and shows barter Zeny fees separately.
 - Live authentication and a full account inventory have not been verified in Windows.
 
