@@ -1,0 +1,23 @@
+name: Publish Ragnarok+ catalog data refresh
+on:
+  push:
+    branches: ['catalog-update/2026-12-01']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Build and verify updated catalog
+        run: |
+          curl --fail --location --output current.zip https://github.com/alerion08/RoAura/releases/download/catalog-ragnarokplus-2026-11-22/ragnarokplus-offline.zip
+          echo 'f07599ea1a7fd8d66edd899e881efe45eea2a938f5f7c6eae9075793b2b7ec99  current.zip' | sha256sum --check
+          gzip -dc tools/catalog-update-2026-12-01.json.gz > monsters.json
+          python3 tools/update_ragnarokplus_monsters.py current.zip monsters.json ragnarokplus-offline-2026-12-01.zip
+          sha256sum ragnarokplus-offline-2026-12-01.zip
+          wc -c ragnarokplus-offline-2026-12-01.zip
+      - name: Add archive to existing catalog release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload catalog-ragnarokplus-2026-11-22 ragnarokplus-offline-2026-12-01.zip --repo alerion08/RoAura
