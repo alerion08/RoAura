@@ -5,6 +5,7 @@
         xmlns:local="clr-namespace:RoAura"
         xmlns:controls="clr-namespace:RoAura.Controls"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        PreviewMouseMove="ReorderItem_MouseMove" PreviewMouseLeftButtonUp="ReorderItem_MouseUp"
         Title="{DynamicResource AppTitle}" Width="1420" Height="920" MinWidth="1120" MinHeight="760"
         Icon="Assets/roaura.ico" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="CanResize" Background="{DynamicResource RoWindowBrush}" Foreground="{DynamicResource RoTextBrush}">
@@ -84,8 +85,8 @@
             <Setter Property="FontFamily" Value="{StaticResource RoHeadingFont}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="7,2" />
-            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="7,1" />
+            <Setter Property="Height" Value="37" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -221,7 +222,7 @@
                             <RadioButton x:Name="HomeNavButton" Tag="0" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal"><Image Tag="Assets/Menu/00_home.png" Style="{StaticResource NavIconStyle}"><Image.Source><MultiBinding Converter="{StaticResource NavigationIcon}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="IsEnabled" RelativeSource="{RelativeSource AncestorType=RadioButton}"/></MultiBinding></Image.Source></Image><TextBlock Text="{DynamicResource Home}" VerticalAlignment="Center"/></StackPanel>
                             </RadioButton>
-                            <TextBlock Text="{DynamicResource NavigationOverlays}" FontWeight="SemiBold" Foreground="{DynamicResource RoMutedBrush}" Margin="16,12,8,3"/>
+                            <TextBlock x:Name="OverlaysNavHeading" Text="{DynamicResource NavigationOverlays}" FontWeight="SemiBold" Foreground="{DynamicResource RoMutedBrush}" Margin="16,8,8,2"/>
                             <RadioButton x:Name="CooldownNavButton" Tag="1" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal"><Image Tag="Assets/Menu/01_cooldowns.png" Style="{StaticResource NavIconStyle}"><Image.Source><MultiBinding Converter="{StaticResource NavigationIcon}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="IsEnabled" RelativeSource="{RelativeSource AncestorType=RadioButton}"/></MultiBinding></Image.Source></Image><TextBlock Text="{DynamicResource Cooldowns}" VerticalAlignment="Center"/></StackPanel>
                             </RadioButton>
@@ -234,7 +235,7 @@
                             <RadioButton x:Name="EquipmentNavButton" Tag="4" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal"><Image Tag="Assets/Menu/04_equipment.png" Style="{StaticResource NavIconStyle}"><Image.Source><MultiBinding Converter="{StaticResource NavigationIcon}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="IsEnabled" RelativeSource="{RelativeSource AncestorType=RadioButton}"/></MultiBinding></Image.Source></Image><TextBlock Text="{DynamicResource Equipment}" VerticalAlignment="Center"/></StackPanel>
                             </RadioButton>
-                            <TextBlock x:Name="ServicesNavHeading" Text="{DynamicResource NavigationServices}" FontWeight="SemiBold" Foreground="{DynamicResource RoMutedBrush}" Margin="16,12,8,3"/>
+                            <TextBlock x:Name="ServicesNavHeading" Text="{DynamicResource NavigationServices}" FontWeight="SemiBold" Foreground="{DynamicResource RoMutedBrush}" Margin="16,8,8,2"/>
                             <RadioButton x:Name="MvpNavButton" Tag="5" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal"><Image Tag="Assets/Menu/05_mvp_timers.png" Style="{StaticResource NavIconStyle}"><Image.Source><MultiBinding Converter="{StaticResource NavigationIcon}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="IsEnabled" RelativeSource="{RelativeSource AncestorType=RadioButton}"/></MultiBinding></Image.Source></Image><TextBlock Text="{DynamicResource MvpTimers}" VerticalAlignment="Center"/></StackPanel>
                             </RadioButton>
@@ -246,6 +247,15 @@
                             </RadioButton>
                             <RadioButton x:Name="DatabaseNavButton" Tag="8" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal"><Image Tag="Assets/Menu/09_database.png" Style="{StaticResource NavIconStyle}"><Image.Source><MultiBinding Converter="{StaticResource NavigationIcon}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="IsEnabled" RelativeSource="{RelativeSource AncestorType=RadioButton}"/></MultiBinding></Image.Source></Image><TextBlock Text="{DynamicResource Database}" VerticalAlignment="Center"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="StorageNavButton" Tag="11" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
+                                <DockPanel>
+                                    <Image Source="Assets/Menu/11_storage.png" Style="{StaticResource NavIconStyle}" DockPanel.Dock="Left"/>
+                                    <Border Style="{StaticResource QuestBetaBadgeStyle}" DockPanel.Dock="Right">
+                                        <TextBlock Text="BETA" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource RoBlueBrush}"/>
+                                    </Border>
+                                    <TextBlock Text="{DynamicResource StorageAnalysisTitle}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel>
                             </RadioButton>
                             <RadioButton x:Name="QuestsNavButton" Tag="10" Style="{StaticResource NavigationButtonStyle}" Checked="Navigation_Checked">
                                 <StackPanel Orientation="Horizontal">
@@ -958,11 +968,36 @@
                                                     <StackPanel>
                                                         <TextBlock Text="{DynamicResource PanelPreview}" FontWeight="Bold" FontSize="15" Margin="0,0,0,7"/>
                                                         <Border MinHeight="125" Padding="18" CornerRadius="8" Background="{DynamicResource UiBackground_1E3150}">
-                                                            <ItemsControl ItemsSource="{Binding Effects}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="{Binding DataContext.Direction, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Width="52" Height="52" Margin="3" Padding="3" CornerRadius="7" Background="{DynamicResource UiBackground_455E91}"><Image Source="{Binding TemplateImageBase64, Converter={StaticResource Base64Image}}" Stretch="Uniform"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                                                <ItemsControl ItemsSource="{Binding Effects}" Tag="{Binding}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate>
+                                                                            <controls:BuffPanelLayout
+                                                                                Gap="{Binding Tag.Gap, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                RowLimit="{Binding Tag.PanelRows, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                ColumnLimit="{Binding Tag.EffectsPerRow, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                IsVertical="{Binding Tag.IsVertical, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                                                        </ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Width="52" Height="52" Padding="3" CornerRadius="7"
+                                                                                    Background="{DynamicResource UiBackground_455E91}" Cursor="Hand"
+                                                                                    ToolTip="{Binding Name}" AllowDrop="True" PreviewMouseLeftButtonDown="ReorderItem_MouseDown" DragOver="ReorderItem_DragOver" Drop="ReorderItem_Drop">
+                                                                                <Image Source="{Binding TemplateImageBase64, Converter={StaticResource Base64Image}}" Stretch="Uniform"/>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </ScrollViewer>
                                                         </Border>
                                                         <Separator Margin="0,12,0,0"/>
                                                         <TextBlock Text="{DynamicResource PanelEffects}" FontWeight="Bold" FontSize="15" Margin="0,10,0,7"/>
-                                                        <ItemsControl ItemsSource="{Binding Effects}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Foreground="{DynamicResource RoMutedBrush}" FontSize="11"><Run Text="Status ID "/><Run Text="{Binding StatusId}"/></TextBlock></StackPanel><Button Grid.Column="1" Content="{DynamicResource Configure}" Tag="{Binding}" Click="ConfigurePanelEffect_Click"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                                                        <ItemsControl ItemsSource="{Binding Effects}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Foreground="{DynamicResource RoMutedBrush}" FontSize="11"><Run Text="Status ID "/><Run Text="{Binding StatusId}"/></TextBlock></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                                <Button Content="↑" Tag="{Binding}" ToolTip="{DynamicResource MoveUp}" AutomationProperties.Name="{DynamicResource MoveUp}" MinWidth="26" Padding="5,0" Click="MovePanelEffectUp_Click"/>
+                                                                <Button Content="↓" Tag="{Binding}" ToolTip="{DynamicResource MoveDown}" AutomationProperties.Name="{DynamicResource MoveDown}" MinWidth="26" Padding="5,0" Click="MovePanelEffectDown_Click"/>
+                                                                <Button Content="{DynamicResource Configure}" Tag="{Binding}" Click="ConfigurePanelEffect_Click"/>
+                                                            </StackPanel></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                                                         <TextBlock Text="{DynamicResource AddExistingEffect}" FontWeight="SemiBold" Margin="0,10,0,5"/>
                                                         <DockPanel>
                                                             <Button DockPanel.Dock="Right" Content="{DynamicResource Add}" Click="AddEffectToPanel_Click"/>
@@ -978,6 +1013,18 @@
                                                             <ComboBoxItem Tag="Horizontal" Content="{DynamicResource Horizontal}"/>
                                                             <ComboBoxItem Tag="Vertical" Content="{DynamicResource Vertical}"/>
                                                         </ComboBox>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                            <controls:NumericTextBox Width="56" Value="{Binding PanelRows, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                                                                     SourceUpdated="BuffPanelGrid_SourceUpdated" ToolTip="{DynamicResource BuffPanelAutoLayout}"
+                                                                                     AutomationProperties.Name="{DynamicResource BuffPanelRows}"/>
+                                                            <TextBlock Text="{DynamicResource BuffPanelRows}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                            <controls:NumericTextBox Width="56" Value="{Binding EffectsPerRow, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                                                                     SourceUpdated="BuffPanelGrid_SourceUpdated" ToolTip="{DynamicResource BuffPanelAutoLayout}"
+                                                                                     AutomationProperties.Name="{DynamicResource BuffPanelEffectsPerRow}"/>
+                                                            <TextBlock Text="{DynamicResource BuffPanelEffectsPerRow}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                         <TextBlock Text="{DynamicResource EffectNotificationDirection}" Margin="0,6,0,0"/>
                                                         <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding NotificationDirection, Mode=TwoWay}" SelectionChanged="BuffDirection_Changed">
                                                             <ComboBoxItem Tag="Horizontal" Content="{DynamicResource Horizontal}"/>
@@ -1167,15 +1214,10 @@
                         <Border Grid.ColumnSpan="3" Margin="0,0,0,8" Padding="14,9" CornerRadius="7" Background="{DynamicResource UiBackground_E5F0FC}" BorderBrush="{DynamicResource RoSoftBorderBrush}" BorderThickness="1"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{DynamicResource MvpTimersTitle}" Style="{StaticResource RoSectionTitleStyle}"/><TextBlock Text="{DynamicResource MvpTimersHint}" Style="{StaticResource RoCaptionTextStyle}" Margin="0,2,0,0"/></StackPanel><Button Grid.Column="1" Content="{DynamicResource AddMvpTimer}" Click="AddMvpTimer_Click" Style="{StaticResource PrimaryButtonStyle}"/></Grid></Border>
                         <Border Grid.Row="1" Style="{StaticResource WorkspacePanelStyle}">
                             <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Grid Margin="2,0,2,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{DynamicResource MvpTimers}" FontWeight="Bold" FontSize="15"/><TextBlock Foreground="{DynamicResource RoMutedBrush}" FontSize="11"><Run Text="{Binding ActiveMvpTimers.Count, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource ConfiguredTimers}"/></TextBlock></StackPanel><Button Grid.Column="1" Content="{DynamicResource Add}" Click="AddMvpTimer_Click" Style="{StaticResource PrimaryButtonStyle}"/></Grid>
-                                <TextBlock Grid.Row="1" Text="{Binding TimerRouteSummary}" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource RoMutedBrush}" FontSize="11" Margin="2,0,2,5">
-                                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-                                        <DataTrigger Binding="{Binding TimerRouteSummary}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    </Style.Triggers></Style></TextBlock.Style>
-                                </TextBlock>
-                                <ListBox Grid.Row="2" x:Name="MvpTimersGrid" ItemsSource="{Binding ActiveMvpTimers}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <TabControl Grid.Row="1" x:Name="TimerTabStrip" Style="{StaticResource SectionTabControlStyle}" Margin="0,0,0,6" Loaded="TimerTabStrip_Loaded" SelectionChanged="TimerTabStrip_SelectionChanged"/>
+                                <ListBox Grid.Row="2" x:Name="MvpTimersGrid" ItemsSource="{Binding ActiveTimerTabView}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,7"/><Setter Property="BorderThickness" Value="0"/></Style></ListBox.ItemContainerStyle>
-                                    <ListBox.ItemTemplate><DataTemplate><Border Padding="10" CornerRadius="8" BorderThickness="1"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource UiBackground_F8FBFF}"/><Setter Property="BorderBrush" Value="{DynamicResource RoSoftBorderBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Background" Value="{DynamicResource RoSelectionBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource RoBlueBrush}"/></DataTrigger><DataTrigger Binding="{Binding HasOverlappingRespawn}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource UiForeground_B06A20}"/><Setter Property="ToolTip" Value="{DynamicResource TimerRouteOverlap}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                    <ListBox.ItemTemplate><DataTemplate><Border Padding="10" CornerRadius="8" BorderThickness="1" AllowDrop="True" PreviewMouseLeftButtonDown="ReorderItem_MouseDown" DragOver="ReorderItem_DragOver" Drop="ReorderItem_Drop"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource UiBackground_F8FBFF}"/><Setter Property="BorderBrush" Value="{DynamicResource RoSoftBorderBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Background" Value="{DynamicResource RoSelectionBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource RoBlueBrush}"/></DataTrigger><DataTrigger Binding="{Binding HasOverlappingRespawn}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource UiForeground_B06A20}"/><Setter Property="ToolTip" Value="{DynamicResource TimerRouteOverlap}"/></DataTrigger></Style.Triggers></Style></Border.Style>
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <Border Width="44" Height="50" CornerRadius="7" Background="{DynamicResource UiBackground_EAF2FD}" Padding="3" VerticalAlignment="Top"><Image Stretch="Uniform"><Image.Source><Binding Path="TimerImage"><Binding.Converter><converters:TimerImageConverter/></Binding.Converter></Binding></Image.Source></Image></Border>
                                             <StackPanel Grid.Column="1" Margin="9,0,8,0"><TextBlock Text="{Binding NumberedName}" FontWeight="Bold" FontSize="13" TextTrimming="CharacterEllipsis"/><TextBlock Foreground="{DynamicResource RoMutedBrush}" FontSize="11"><Run Text="{DynamicResource TimerMonsterId}"/><Run Text=" "/><Run Text="{Binding MonsterId}"/><Run Text=" · "/><Run Text="{Binding DurationMinutes}"/><Run Text=" min"/></TextBlock><TextBlock Foreground="{DynamicResource RoMutedBrush}" FontSize="11"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding HasKillTime}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style><Run Text="{DynamicResource KilledAt}"/><Run Text=": "/><Run Text="{Binding KilledAtText, Mode=OneWay}"/></TextBlock><TextBlock Text="{Binding StateText, Mode=OneWay}" Foreground="{DynamicResource UiForeground_B06A20}" FontSize="11" Margin="0,4,0,0"/></StackPanel>
@@ -1197,7 +1239,7 @@
                                             <GroupBox Header="{DynamicResource TimerSettings}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="175"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                                     <TextBlock Text="{DynamicResource TimerMonster}" Style="{StaticResource FieldLabelStyle}"/>
                                                     <ComboBox x:Name="MvpMonsterBox" Grid.Column="1" Height="32" Margin="0,4,14,4" Padding="10,0,36,0" VerticalContentAlignment="Center"
                                                               ItemsSource="{Binding MvpMonsterView, ElementName=RootWindow}" DisplayMemberPath="DisplayName"
@@ -1205,19 +1247,25 @@
                                                               Loaded="MvpMonsterBox_Loaded" DataContextChanged="MvpMonsterBox_DataContextChanged"
                                                               DropDownClosed="MvpMonster_DropDownClosed" SelectionChanged="MvpMonster_SelectionChanged"/>
                                                     <TextBlock Grid.Row="1" Text="{DynamicResource Name}" Style="{StaticResource FieldLabelStyle}"/>
-                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldEditorStyle}"/>
-                                                    <TextBlock Grid.Row="2" Text="{DynamicResource Minutes}" Style="{StaticResource FieldLabelStyle}"/>
-                                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DurationMinutes, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldEditorStyle}"/>
-                                                    <TextBlock Grid.Row="3" Text="{DynamicResource KillTime}" Style="{StaticResource FieldLabelStyle}"/>
-                                                    <Grid Grid.Row="3" Grid.Column="1" Margin="0,0,14,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="TimerName_Commit" KeyDown="TimerName_KeyDown" Style="{StaticResource FieldEditorStyle}"/>
+                                                    <TextBlock Grid.Row="2" Text="{DynamicResource TimerTabLabel}" Style="{StaticResource FieldLabelStyle}"/>
+                                                    <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,4,14,4" Height="32"
+                                                              ItemsSource="{Binding DataContext.TimerTabs, ElementName=RootWindow}"
+                                                              SelectedIndex="{Binding TabIndex, Mode=TwoWay}"/>
+                                                    <TextBlock Grid.Row="3" Text="{DynamicResource Minutes}" Style="{StaticResource FieldLabelStyle}"/>
+                                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding DurationMinutes, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldEditorStyle}"/>
+                                                    <TextBlock Grid.Row="4" Text="{DynamicResource KillTime}" Style="{StaticResource FieldLabelStyle}"/>
+                                                    <Grid Grid.Row="4" Grid.Column="1" Margin="0,0,14,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                         <TextBox Text="{Binding KillTimeInput, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldEditorStyle}" Margin="0,4,6,4" ToolTip="HH:mm:ss"/>
                                                         <Button Grid.Column="1" Content="{DynamicResource MvpApplyKillTime}" Click="ApplyMvpKillTime_Click" VerticalAlignment="Center"/>
                                                     </Grid>
-                                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,10,0,4">
+                                                    <StackPanel Grid.Row="5" Grid.ColumnSpan="2" Margin="0,10,0,4">
                                                         <CheckBox Content="{DynamicResource Enabled}" IsChecked="{Binding Enabled}"/>
                                                         <TextBlock Text="{DynamicResource RespawnWindowStart}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                                         <TextBox Text="{Binding RespawnWindowStartMinutes, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldEditorStyle}"/>
                                                         <CheckBox Content="{DynamicResource TimerKeepCompleted}" IsChecked="{Binding ShowAfterCompletion}" Margin="0,6,0,0"/>
+                                                        <CheckBox Content="{DynamicResource TimerQuickRestart}" IsChecked="{Binding QuickRestart, UpdateSourceTrigger=PropertyChanged}"
+                                                                  Click="TimerQuickRestart_Click" Margin="0,6,0,0"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </GroupBox>
@@ -1653,22 +1701,17 @@
                                         <GroupBox x:Name="LootColorsGroup" Header="{DynamicResource LootTypeColors}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="175"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                                 <TextBlock Text="{DynamicResource ItemTypeEquip}" Style="{StaticResource FieldLabelStyle}"/><controls:ColorTextBox Grid.Column="1" Text="{Binding EquipColor}" Style="{StaticResource FieldEditorStyle}"/>
                                                 <TextBlock Grid.Row="1" Text="{DynamicResource ItemTypeCard}" Style="{StaticResource FieldLabelStyle}"/><controls:ColorTextBox Grid.Row="1" Grid.Column="1" Text="{Binding CardColor}" Style="{StaticResource FieldEditorStyle}"/>
                                                 <TextBlock Grid.Row="2" Text="{DynamicResource ItemTypeLoot}" Style="{StaticResource FieldLabelStyle}"/><controls:ColorTextBox Grid.Row="2" Grid.Column="1" Text="{Binding LootColor}" Style="{StaticResource FieldEditorStyle}"/>
                                                 <TextBlock Grid.Row="3" Text="{DynamicResource ItemTypeConsumables}" Style="{StaticResource FieldLabelStyle}"/><controls:ColorTextBox Grid.Row="3" Grid.Column="1" Text="{Binding ConsumableColor}" Style="{StaticResource FieldEditorStyle}"/>
                                                 <TextBlock Grid.Row="4" Text="{DynamicResource CraftMaterialColor}" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"/>
                                                 <controls:ColorTextBox Grid.Row="4" Grid.Column="1" Text="{Binding CraftMaterialColor}" Style="{StaticResource FieldEditorStyle}"/>
-                                                <StackPanel Grid.Row="5" Grid.ColumnSpan="2">
-                                                    <CheckBox Content="{DynamicResource HighlightCraftMaterials}" IsChecked="{Binding HighlightCraftMaterials}" Margin="0,6,0,0"/>
-                                                </StackPanel>
-                                                <TextBlock Grid.Row="6" Text="{DynamicResource WantedLootColor}" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"/>
-                                                <controls:ColorTextBox Grid.Row="6" Grid.Column="1" Text="{Binding WantedLootColor}" Style="{StaticResource FieldEditorStyle}"/>
-                                                <TextBlock Grid.Row="7" Text="{DynamicResource QuestLootColor}" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"/>
-                                                <controls:ColorTextBox Grid.Row="7" Grid.Column="1" Text="{Binding QuestLootColor}" Style="{StaticResource FieldEditorStyle}"/>
-                                                <CheckBox Grid.Row="8" Grid.ColumnSpan="2" Margin="0,6,0,0"
-                                                          Content="{DynamicResource ShowQuestLootPrefix}" IsChecked="{Binding ShowQuestLootPrefix}"/>
+                                                <TextBlock Grid.Row="5" Text="{DynamicResource WantedLootColor}" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"/>
+                                                <controls:ColorTextBox Grid.Row="5" Grid.Column="1" Text="{Binding WantedLootColor}" Style="{StaticResource FieldEditorStyle}"/>
+                                                <TextBlock Grid.Row="6" Text="{DynamicResource QuestLootColor}" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"/>
+                                                <controls:ColorTextBox Grid.Row="6" Grid.Column="1" Text="{Binding QuestLootColor}" Style="{StaticResource FieldEditorStyle}"/>
                                             </Grid>
                                         </GroupBox>
                                         <GroupBox Grid.Column="2" Header="{DynamicResource GeneralSettings}" DataContext="{Binding DataContext, ElementName=RootWindow}">
@@ -1676,9 +1719,22 @@
                                                 <CheckBox Content="{DynamicResource EnableRewardNotifications}" IsChecked="{Binding RewardsEnabled}" Margin="4,6"/>
                                                 <CheckBox Content="{DynamicResource ShowJobExperience}" IsChecked="{Binding ShowJobExperience}" Margin="4,6"/>
                                                 <CheckBox Content="{DynamicResource ShowLootZenyPrice}" IsChecked="{Binding ShowLootZenyPrice}" Margin="4,6"/>
-                                                <CheckBox Content="{DynamicResource TrackSteal}" IsChecked="{Binding TrackSteal}"
-                                                          IsEnabled="{Binding SupportsStealTracking}" Margin="4,6"/>
                                                 <CheckBox Content="{DynamicResource IncludeGoldGoblinInZenyPerHour}" IsChecked="{Binding IncludeGoldGoblinInZenyPerHour}" Margin="4,6"/>
+                                                <CheckBox Content="{DynamicResource HighlightCraftMaterials}" Margin="4,6"
+                                                          IsChecked="{Binding DataContext.HighlightCraftMaterials, ElementName=LootColorsGroup, Mode=TwoWay}"/>
+                                                <GroupBox Header="{DynamicResource LootPrefixSettings}" Margin="4,8,4,0">
+                                                    <StackPanel>
+                                                        <CheckBox Margin="0,4" IsChecked="{Binding DataContext.ShowQuestLootPrefix, ElementName=LootColorsGroup, Mode=TwoWay}">
+                                                            <TextBlock Text="{DynamicResource ShowQuestLootPrefix}" TextWrapping="Wrap"/>
+                                                        </CheckBox>
+                                                        <CheckBox Margin="0,4" IsChecked="{Binding DataContext.ShowCraftLootPrefix, ElementName=LootColorsGroup, Mode=TwoWay}">
+                                                            <TextBlock Text="{DynamicResource ShowCraftLootPrefix}" TextWrapping="Wrap"/>
+                                                        </CheckBox>
+                                                        <CheckBox Margin="0,4" IsChecked="{Binding TrackSteal}" IsEnabled="{Binding SupportsStealTracking}">
+                                                            <TextBlock Text="{DynamicResource TrackSteal}" TextWrapping="Wrap"/>
+                                                        </CheckBox>
+                                                    </StackPanel>
+                                                </GroupBox>
                                                 <TextBlock Text="{DynamicResource RewardLimitHint}" TextWrapping="Wrap" Foreground="{DynamicResource RoMutedBrush}" Margin="4,12,8,4"/>
                                             </StackPanel>
                                         </GroupBox>
@@ -1790,14 +1846,14 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="{DynamicResource Count}" Width="110">
+                                                <DataGridTemplateColumn Header="{DynamicResource Count}" Width="*">
                                                     <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Style="{StaticResource RoTextBoxStyle}" Text="{Binding Count, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" LostFocus="GoldGoblinCount_LostFocus" Margin="5,2" Padding="4,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="{DynamicResource UnitPrice}" IsReadOnly="True" Width="125">
+                                                <DataGridTemplateColumn Header="{DynamicResource UnitPrice}" IsReadOnly="True" Width="1.1*">
                                                     <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Cost, StringFormat=N0}" Margin="9,0,4,0" VerticalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="{DynamicResource PriceSource}" IsReadOnly="True" Width="135" CellTemplate="{StaticResource GoldGoblinPriceBadgeTemplate}"/>
-                                                <DataGridTemplateColumn Header="{DynamicResource Total}" IsReadOnly="True" Width="140">
+                                                <DataGridTemplateColumn Header="{DynamicResource PriceSource}" IsReadOnly="True" Width="1.2*" CellTemplate="{StaticResource GoldGoblinPriceBadgeTemplate}"/>
+                                                <DataGridTemplateColumn Header="{DynamicResource Total}" IsReadOnly="True" Width="1.15*">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding Total, Mode=OneWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0}" Margin="9,0,4,0" VerticalAlignment="Center"/>
@@ -1922,6 +1978,7 @@
                 </TabItem>
                     <TabItem x:Name="SettingsTab" Header="{DynamicResource SettingsTitle}"><local:SettingsPage x:Name="SettingsContent"/></TabItem>
                     <TabItem x:Name="QuestsTab" Header="{DynamicResource Quests}"><local:QuestSettingsControl x:Name="QuestPage"/></TabItem>
+                    <TabItem Header="{DynamicResource StorageAnalysisTitle}"><local:StorageAnalysisControl/></TabItem>
                     </TabControl>
                 </Grid>
             </Grid>

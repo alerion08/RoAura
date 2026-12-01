@@ -31,7 +31,7 @@
                     </WrapPanel>
                 </StackPanel>
                 <DataGrid x:Name="ItemsGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          BorderThickness="0" Binding.SourceUpdated="TrackerOptions_Changed">
+                          BorderThickness="0" SelectionMode="Single" PreviewKeyDown="ItemsGrid_PreviewKeyDown" Binding.SourceUpdated="TrackerOptions_Changed">
                     <DataGrid.Resources>
                         <Style x:Key="LootListCellText" TargetType="TextBlock">
                             <Setter Property="Margin" Value="9,0,4,0"/>
@@ -68,7 +68,7 @@
                                             ElementStyle="{StaticResource LootListCellText}" IsReadOnly="True" Width="85"/>
                         <DataGridTemplateColumn Header="{DynamicResource LootListActive}" Width="70">
                             <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate><CheckBox IsChecked="{Binding Item.Active, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ItemVisibility}"/></DataTemplate>
+                                <DataTemplate><CheckBox IsChecked="{Binding Item.Active, Mode=OneWay}" Click="ItemActive_Click" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ItemVisibility}"/></DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn Header="{DynamicResource LootListTitle}" Width="1.5*">
@@ -86,9 +86,36 @@
                         <DataGridTemplateColumn Header="{DynamicResource LootListTrackerColumn}" Width="66">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <CheckBox IsChecked="{Binding ShowInTracker, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                    <CheckBox IsChecked="{Binding ShowInTracker, Mode=OneWay}" Click="ItemTracker_Click"
                                               Visibility="{Binding ItemVisibility}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="45" CanUserReorder="False" CanUserSort="False" IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Width="28" Height="26" Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            ToolTip="{DynamicResource Delete}" AutomationProperties.Name="{DynamicResource Delete}"
+                                            Visibility="{Binding ItemVisibility}" Click="RemoveItem_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="Transparent">
+                                                    <Path x:Name="TrashIcon" Data="M 1,4 H 13 M 5,4 V 2 H 9 V 4 M 3,4 L 4,14 H 10 L 11,4 M 6,7 V 11 M 8,7 V 11"
+                                                          Stroke="{DynamicResource RoTextBrush}" StrokeThickness="1.1"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="TrashIcon" Property="Stroke" Value="{DynamicResource RoBlueBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

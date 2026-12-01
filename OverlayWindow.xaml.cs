@@ -133,7 +133,12 @@ public partial class OverlayWindow : Window
     public OverlayWindow(AppSettings settings, SettingsStore store, GoldGoblinService goldGoblin)
     {
         InitializeComponent();
-        Closed += (_, _) => HideMvpMap();
+        Closed += (_, _) =>
+        {
+            HideMvpMap();
+            _timerHeader?.Close();
+            _overlayCursor?.Close();
+        };
         _settings = settings;
         _store = store;
         _goldGoblin = goldGoblin;
@@ -167,8 +172,10 @@ public partial class OverlayWindow : Window
             UpdateRateIndicators();
             UpdateTimerPanelPreviewPosition();
             RefreshMvpMapHover();
+            UpdateTimerHeader();
         };
         _timer.Start();
+        StartOverlayCursor();
         Loaded += (_, _) => SyncOverlayToGameWindow(true);
         UpdateTimerPanelVisibility();
         RefreshServerProfile();
@@ -888,6 +895,9 @@ public partial class OverlayWindow : Window
     private string FormatRewardText(RewardNotification notification) => notification.Kind switch
     {
         RewardKind.Loot => QuestLootPrefix(notification.ItemId) +
+            (_settings.ServerProfile == GameServerProfile.RagnarokPlus &&
+                _settings.RewardChannel(RewardKind.Loot)?.ShowCraftLootPrefix == true &&
+                RagnarokPlusCraftMaterials.Contains(notification.ItemId) ? "[C] " : "") +
             (notification.AggregationKey.StartsWith("stolen:", StringComparison.Ordinal) ? "[S] " : "") +
             $"{notification.ItemName} x{notification.Amount:N0}" +
             (GameServerProfile.SupportsGoldGoblin(_settings.ServerProfile) && _settings.ShowLootZenyPrice
@@ -1149,6 +1159,7 @@ public partial class OverlayWindow : Window
     private void UpdateTimerPanelVisibility()
     {
         var hasRunningTimers = _settings.ActiveMvpTimers.Any(timer => timer.IsVisible);
+        // Keep the tab header usable while moving between tabs without running timers.
         MvpTimerPanel.Visibility = (_settings.TimersOverlayVisible || _layoutTimerPreview) &&
                                    FeatureAvailability.CanUse(_settings.ServerProfile, _settings.PacketCaptureEnabled, AppFeature.MvpTimers) &&
                                    (_timerPanelEditMode || _layoutTimerPreview || hasRunningTimers)
@@ -1500,18 +1511,16 @@ public partial class OverlayWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero || _gameWindowHandle == IntPtr.Zero) return;
         if (IsLayoutEditing && _isTopmost) return;
-        // Do not trust the cached topmost state here. Protected/fullscreen RO
-        // clients can silently move their own HWND ahead of us in the topmost
-        // band without changing our WS_EX_TOPMOST flag. Reissuing this
-        // non-activating call is what keeps the click-through overlay visible.
+        // Check native stacking before promoting to avoid churn between companion windows.
         var browser = Application.Current?.Windows.OfType<QuestBrowserWindow>().FirstOrDefault(w=>w.IsVisible);
         var quest = _settings.OverlayPanels.GetValueOrDefault("quest")?.Layer > 0
             ? Application.Current?.Windows.OfType<QuestPassiveWindow>().FirstOrDefault(window =>
                 window.IsVisible && Equals(window.Tag, "RoAura.QuestTracker")) : null;
         var above = (Window?)quest ?? browser;
         var after = above is null ? HwndTopmost : new WindowInteropHelper(above).Handle;
-        SetWindowPos(hwnd, after, 0, 0, 0, 0,
-            SwpNoMove | SwpNoSize | SwpNoActivate);
+        if (!_isTopmost || !QuestWindowNative.IsAbove(hwnd, _gameWindowHandle) ||
+            (above is not null && !QuestWindowNative.IsAbove(after, hwnd)))
+            SetWindowPos(hwnd, after, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
         _isTopmost = true;
     }
 
@@ -1611,7 +1620,7 @@ public partial class OverlayWindow : Window
             var gameIsForeground = ForegroundProcess.IsForegroundAllowed(_settings.AllowedProcesses);
             var controlWindows = Application.Current?.Windows.OfType<Window>()
                 .Where(window => window != this && (window is not QuestPassiveWindow || window is QuestPassiveWindow {IsTargetChooser:true}) &&
-                    window.IsVisible && window.WindowState != WindowState.Minimized).ToArray() ?? [];
+                    !IsOverlayCompanion(window) && window.IsVisible && window.WindowState != WindowState.Minimized).ToArray() ?? [];
             var settingsIsForeground = controlWindows.Any(window =>
                 ForegroundProcess.IsForegroundWindow(new WindowInteropHelper(window).Handle));
             UpdateSettingsOcclusion((settingsIsForeground ? controlWindows : controlWindows.Where(w=>w.Tag as string == "RoAura.GameInterface" || w is DatabaseOverlayWindow or DatabaseDetailWindow || w is QuestPassiveWindow {IsTargetChooser:true})).Where(w=>w is not QuestBrowserWindow));
@@ -1650,9 +1659,14 @@ public partial class OverlayWindow : Window
         }
     }
 
+    internal const string PassiveOverlayCompanionTag = "RoAura.PassiveOverlayCompanion";
+    internal static bool IsOverlayCompanion(Window window) => Equals(window.Tag, PassiveOverlayCompanionTag);
+
+    private Rect[] _controlScreenBounds = [];
     private void UpdateSettingsOcclusion(IEnumerable<Window> windows)
     {
         var rectangles = new List<Rect>();
+        var screenBounds = new List<Rect>();
         var handle = new WindowInteropHelper(this).Handle;
         if (handle != IntPtr.Zero)
         {
@@ -1663,10 +1677,14 @@ public partial class OverlayWindow : Window
                 var hwnd = new WindowInteropHelper(window).Handle;
                 if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out var bounds) &&
                     bounds.Right > bounds.Left && bounds.Bottom > bounds.Top)
-                    rectangles.Add(OverlayOcclusion.ToLocalRect(new Rect(bounds.Left, bounds.Top,
-                        bounds.Right - bounds.Left, bounds.Bottom - bounds.Top), origin, fromDevice));
+                {
+                    var rectangle = new Rect(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+                    screenBounds.Add(rectangle);
+                    rectangles.Add(OverlayOcclusion.ToLocalRect(rectangle, origin, fromDevice));
+                }
             }
         }
+        _controlScreenBounds = screenBounds.ToArray();
         var size = new Size(Math.Max(0, Width), Math.Max(0, Height));
         if (size == _settingsClipSize && _settingsOcclusion.SequenceEqual(rectangles)) return;
         _settingsClipSize = size;

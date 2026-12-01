@@ -18,18 +18,23 @@ public sealed class GlobalInputHook : IDisposable
     private bool _cachedAllowed,_screenshotChordHeld;
     private Timer? _timer;
     private int _polling;
-    private volatile bool _keyboardBlocked,_finishMoveEnabled;
+    private volatile bool _keyboardBlocked,_finishMoveEnabled,_databaseEscapeEnabled;
+    private bool _databaseEscapeHeld;
     private Entry[] _entries=[];
-    private sealed class Entry(HotkeyChord chord,Action action,bool finish)
+    private sealed class Entry(HotkeyChord chord,Action action,bool finish,bool gameOnly)
     {
         public readonly HotkeyChord Chord=chord;
         public readonly Action Action=action;
         public readonly bool Finish=finish;
+        public readonly bool GameOnly=gameOnly;
         public int Held;
     }
     public event Action? ToggleSettingsPressed,ToggleOverlaysPressed,EscapePressed,ToggleTimersPressed,
         InterfaceLayoutPressed,StartSessionPressed,PauseSessionPressed,AddMvpTimerPressed,ToggleDatabasePressed,ToggleQuestBrowserPressed,ToggleQuestTrackerPressed;
     public event Action<int>? RestartMvpTimerPressed;
+    internal event Action<HoverItemAction>? HoverItemPressed;
+    internal event Action? DatabaseEscapePressed;
+    internal void SetDatabaseEscapeEnabled(bool enabled) => _databaseEscapeEnabled = enabled;
     public GlobalInputHook(AppSettings settings)
     {
         _settings=settings;_keyboardProc=KeyboardHookCallback;
@@ -52,9 +57,9 @@ public sealed class GlobalInputHook : IDisposable
     {
         var entries=new List<Entry>();
         var used=new HashSet<HotkeyChord>();
-        void Add(string value,Action action,bool finish=false)
+        void Add(string value,Action action,bool finish=false,bool gameOnly=false)
         {
-            if(HotkeyChord.TryParse(value,out var chord) && used.Add(chord))entries.Add(new(chord,action,finish) { Held=Down(chord.VirtualKey)?1:0 });
+            if(HotkeyChord.TryParse(value,out var chord) && used.Add(chord))entries.Add(new(chord,action,finish,gameOnly) { Held=Down(chord.VirtualKey)?1:0 });
         }
         Add(_settings.SettingsHotkey,()=>ToggleSettingsPressed?.Invoke());
         Add(_settings.OverlaysHotkey,()=>ToggleOverlaysPressed?.Invoke());
@@ -74,6 +79,9 @@ public sealed class GlobalInputHook : IDisposable
             var slot = number;
             if (MvpTimerHotkeys.Enabled(_settings, slot)) Add(timerKeys[slot - 1], () => RestartMvpTimerPressed?.Invoke(slot));
         }
+        Add(_settings.HoverItemCatalogHotkey, () => HoverItemPressed?.Invoke(HoverItemAction.Catalog), gameOnly:true);
+        Add(_settings.HoverItemSellHotkey, () => HoverItemPressed?.Invoke(HoverItemAction.Selling), gameOnly:true);
+        Add(_settings.HoverItemBuyHotkey, () => HoverItemPressed?.Invoke(HoverItemAction.Buying), gameOnly:true);
         Volatile.Write(ref _entries,entries.ToArray());
     }
     private static bool Down(int key)=>(GetAsyncKeyState(key)&0x8000)!=0;
@@ -98,7 +106,7 @@ public sealed class GlobalInputHook : IDisposable
             {
                 var down=Down(entry.Chord.VirtualKey);
                 var wasHeld=Interlocked.Exchange(ref entry.Held,down?1:0)!=0;
-                if(allowed && !suppressed && down && !wasHeld && (!entry.Finish || _finishMoveEnabled) &&
+                if(allowed && !entry.GameOnly && !suppressed && down && !wasHeld && (!entry.Finish || _finishMoveEnabled) &&
                     entry.Chord.Matches(entry.Chord.VirtualKey,modifiers))entry.Action();
             }
         }
@@ -119,11 +127,18 @@ public sealed class GlobalInputHook : IDisposable
             if(!isDown&&!isUp)return CallNextHookEx(_keyboardHook,code,message,data);
             var key=Marshal.ReadInt32(data);
             var modifiers=Modifiers();
+            if (key == 0x1B && isUp && !gameForeground) _databaseEscapeHeld = false;
             var suppressed=HotkeyCaptureGate.IsCapturing || HotkeyCaptureGate.AwaitingReleaseKey>0;
+            if (key == 0x1B && gameForeground && !suppressed && (_databaseEscapeHeld || (_databaseEscapeEnabled && isDown && modifiers == ModifierKeys.None)))
+            {
+                if (!_databaseEscapeHeld && isDown) DatabaseEscapePressed?.Invoke();
+                _databaseEscapeHeld = isDown;
+                return new IntPtr(1);
+            }
             foreach(var entry in Volatile.Read(ref _entries).Where(entry=>entry.Chord.VirtualKey==key))
             {
                 var wasHeld=Interlocked.Exchange(ref entry.Held,isDown?1:0)!=0;
-                if(!suppressed && isDown && !wasHeld && (!entry.Finish||_finishMoveEnabled) && entry.Chord.Matches(key,modifiers))entry.Action();
+                if(!suppressed && (!entry.GameOnly || gameForeground) && isDown && !wasHeld && (!entry.Finish||_finishMoveEnabled) && entry.Chord.Matches(key,modifiers))entry.Action();
             }
             if(!_keyboardBlocked || !gameForeground || suppressed || IsAlwaysForwarded(key))
                 return CallNextHookEx(_keyboardHook,code,message,data);

@@ -330,6 +330,40 @@ public sealed class LayoutInputTests
         });
     }
 
+    [Fact]
+    public void StorageTableUsesReadOnlyBindingsForComputedColumns()
+    {
+        RunSta(() =>
+        {
+            var view = new StorageAnalysisControl();
+            var tables = FindTables(view).ToArray();
+            Assert.Equal(2, tables.Length);
+            var craft = Assert.Single(tables.Where(table => !table.CanUserSortColumns));
+            Assert.True(craft.IsReadOnly);
+            Assert.Equal(6, craft.Columns.Count);
+            Assert.Equal(24d, craft.RowHeight);
+            var grid = Assert.Single(tables.Where(table => table.CanUserSortColumns));
+            Assert.True(grid.IsReadOnly);
+            Assert.Equal(5, grid.Columns.Count);
+            Assert.Equal(5, grid.Columns.Count(column => column.Visibility == System.Windows.Visibility.Visible));
+            Assert.IsType<System.Windows.Controls.DataGridTemplateColumn>(grid.Columns[0]);
+            Assert.All(grid.Columns.Skip(1), column =>
+            {
+                var binding = Assert.IsType<System.Windows.Data.Binding>(
+                    Assert.IsAssignableFrom<System.Windows.Controls.DataGridBoundColumn>(column).Binding);
+                Assert.Equal(System.Windows.Data.BindingMode.OneWay, binding.Mode);
+            });
+        });
+
+        static IEnumerable<System.Windows.Controls.DataGrid> FindTables(System.Windows.DependencyObject element)
+        {
+            if (element is System.Windows.Controls.DataGrid grid) { yield return grid; yield break; }
+            foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(element).OfType<System.Windows.DependencyObject>())
+                foreach (var nested in FindTables(child))
+                    yield return nested;
+        }
+    }
+
     private static void RunSta(Action action)
     {
         Exception? failure = null;

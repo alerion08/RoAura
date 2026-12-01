@@ -10,7 +10,7 @@ public sealed class SettingsStore
     private const string UiUpgradeBackupMarker = "ui-2.0-backup.completed";
     private const string FirstRunPendingMarker = "first-run.pending";
     private const string FirstRunCompletedMarker = "first-run.completed";
-    private const int CurrentSettingsVersion = 15;
+    private const int CurrentSettingsVersion = 16;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -596,6 +596,12 @@ public sealed class SettingsStore
         settings.SyncBuffPanelGroups();
         settings.SyncRewardGroups();
         settings.SyncRateIndicators();
+        if (settings.SettingsVersion < 16)
+        {
+            if (settings.HoverItemCatalogHotkey == "Ctrl+Shift+F") settings.HoverItemCatalogHotkey = "None";
+            if (settings.HoverItemSellHotkey == "Ctrl+Shift+G") settings.HoverItemSellHotkey = "None";
+            if (settings.HoverItemBuyHotkey == "Ctrl+Shift+H") settings.HoverItemBuyHotkey = "None";
+        }
         settings.SettingsVersion = CurrentSettingsVersion;
         settings.ServerProfile = GameServerProfile.Normalize(settings.ServerProfile);
         if (GameServerProfile.SupportsServerDatabases(settings.ServerProfile))

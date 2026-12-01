@@ -36,8 +36,12 @@ public sealed class GameDatabaseService
         // The item catalog carries the server's full equipment names, including slot suffixes.
         var catalog = ItemCatalogService.Load(Version);
         foreach (var item in _database.Items)
+        {
+            if (Version == GameServerProfile.RagnarokPlus && item.LocalImagePng is not { Length: > 0 })
+                item.LocalImagePng = RagnarokPlusBarterCatalog.ReadItemImage(item.Id);
             if (catalog.TryGetValue(item.Id, out var entry) && !string.IsNullOrWhiteSpace(entry.FullName))
                 item.Name = entry.FullName;
+        }
 
         _itemsById = _database.Items.GroupBy(item => item.Id).ToDictionary(group => group.Key, group => group.First());
         _npcPrices = Version == GameDatabaseVersion.SpringRo ? GoldGoblinService.LoadPrices(Version) :

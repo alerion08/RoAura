@@ -1,4 +1,5 @@
 using System.Windows;
+using RoAura.Controls;
 using RoAura.Models;
 
 namespace RoAura.Services;
@@ -132,9 +133,15 @@ public static class OverlayLayoutTargets
                          group.Effects.Any(effect => effect.Enabled && effect.CharacterScope.IsAllowed)))
                 Single($"buff:{group.GroupNumber}", "LayoutBuffPanel", Item(() => group.X, () => group.Y,
                     x => group.X = x, y => group.Y = y,
-                    () => group.Direction == "Vertical"
-                        ? new(group.IconSize, Math.Max(1, group.Effects.Count) * (group.IconSize + group.Gap))
-                        : new(Math.Max(1, group.Effects.Count) * (group.IconSize + group.Gap), group.IconSize),
+                    () =>
+                    {
+                        var count = group.Effects.Count(effect => effect.Enabled && effect.CharacterScope.IsAllowed);
+                        var (rows, columns) = BuffPanelLayout.GetDimensions(count, group.PanelRows,
+                            group.EffectsPerRow, group.IsVertical);
+                        return new Size(
+                            Math.Max(32, 12 + columns * group.IconSize + Math.Max(0, columns - 1) * group.Gap),
+                            Math.Max(32, 12 + rows * group.IconSize + Math.Max(0, rows - 1) * group.Gap));
+                    },
                     new("IconSize", () => group.IconSize, value => group.IconSize = value)), group.GroupNumber);
         }
         if (Can(AppFeature.Reminders))

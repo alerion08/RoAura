@@ -173,6 +173,9 @@
     <sys:String x:Key="EffectPanelsIndependent">Each panel is configured independently</sys:String>
     <sys:String x:Key="AddPanel">Add panel</sys:String>
     <sys:String x:Key="EffectPanelSettingsHint">These settings apply only to the selected panel.</sys:String>
+    <sys:String x:Key="BuffPanelRows">Number of rows</sys:String>
+    <sys:String x:Key="BuffPanelEffectsPerRow">Effects per row</sys:String>
+    <sys:String x:Key="BuffPanelAutoLayout">0 — automatic. The grid expands when it needs more space.</sys:String>
     <sys:String x:Key="PanelPreview">Panel preview</sys:String>
     <sys:String x:Key="TestPanel">Preview panel</sys:String>
     <sys:String x:Key="PanelEffects">Effects in this panel</sys:String>
@@ -304,7 +307,7 @@
     <sys:String x:Key="SelectMvpTimerTitle">Select a timer</sys:String>
     <sys:String x:Key="SelectMvpTimerHint">Its duration, state and notification settings will appear here.</sys:String>
     <sys:String x:Key="TimerRunning">timer running</sys:String>
-    <sys:String x:Key="TimerCompleted">finished — time to check the MVP</sys:String>
+    <sys:String x:Key="TimerCompleted">finished — check the respawn</sys:String>
     <sys:String x:Key="TimerNotStarted">not started</sys:String>
     <sys:String x:Key="TimerState">Timer state</sys:String>
     <sys:String x:Key="TimerSoundTab">Sound</sys:String>
@@ -592,7 +595,9 @@
     <sys:String x:Key="QLevelFilter">Character Base Lv.</sys:String>
     <sys:String x:Key="QHuntingFaction">Faction</sys:String>
     <sys:String x:Key="QHuntingReputation">Reputation per quest</sys:String>
-    <sys:String x:Key="ShowQuestLootPrefix">Show [Q] prefix</sys:String>
+    <sys:String x:Key="ShowCraftLootPrefix">Show [C] prefix — crafting materials</sys:String>
+    <sys:String x:Key="LootPrefixSettings">Prefix settings</sys:String>
+    <sys:String x:Key="ShowQuestLootPrefix">Show [Q] prefix — quest items</sys:String>
     <sys:String x:Key="LootListRename">Rename</sys:String>
     <sys:String x:Key="LootListDeleteConfirm">Delete the “{0}” list, its items and progress?</sys:String>
     <sys:String x:Key="LootListTrackerColumn">Tracker</sys:String>
@@ -893,7 +898,7 @@
     <sys:String x:Key="TimerMapField">Map name</sys:String>
     <sys:String x:Key="OverlayImport">Import</sys:String>
     <sys:String x:Key="OverlayExport">Export</sys:String>
-    <sys:String x:Key="TrackSteal">Track Steal</sys:String>
+    <sys:String x:Key="TrackSteal">Show [S] prefix — track Steal</sys:String>
     <sys:String x:Key="LootStolenCount">Stolen qty</sys:String>
     <sys:String x:Key="LootStolenRevenue">Stolen revenue</sys:String>
     <sys:String x:Key="LootRegularCount">Regular loot qty</sys:String>
@@ -932,4 +937,16 @@
     <sys:String x:Key="HistoryCardBestRevenue">Highest revenue</sys:String>
     <sys:String x:Key="HistoryCardItemQuantity">Matching items</sys:String>
     <sys:String x:Key="ReminderCountdownTenths">Show tenths below 10 seconds</sys:String>
+    <sys:String x:Key="StorageAnalysisTitle">Storage analysis</sys:String>
+    <sys:String x:Key="HoverItemCatalogHotkey">Hovered item — database</sys:String>
+    <sys:String x:Key="HoverItemSellHotkey">Hovered item — selling</sys:String>
+    <sys:String x:Key="HoverItemBuyHotkey">Hovered item — buying</sys:String>
+    <sys:String x:Key="TimerTabLabel">Timer tab</sys:String>
+    <sys:String x:Key="TimerTabAdd">Add tab</sys:String>
+    <sys:String x:Key="TimerTrackerRefresh">Refresh tracker</sys:String>
+    <sys:String x:Key="TimerTabPrevious">Previous tab</sys:String>
+    <sys:String x:Key="TimerTabNext">Next tab</sys:String>
+    <sys:String x:Key="TimerTrackerRefreshOne">Restart timer</sys:String>
+    <sys:String x:Key="TimerQuickRestart">Quick restart without choosing coordinates</sys:String>
+    <sys:String x:Key="TimerTabDelete">Delete timer tab</sys:String>
 </ResourceDictionary>

@@ -29,6 +29,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     private string _finishMoveHotkey = "Escape";
     private string _timersHotkey = "F10";
     private string _databaseHotkey = "F7";
+    private string _hoverItemCatalogHotkey = "None";
+    private string _hoverItemSellHotkey = "None";
+    private string _hoverItemBuyHotkey = "None";
     private string _questBrowserHotkey = "F6";
     private string _questTrackerHotkey = "F5";
     private string _pauseSessionHotkey = "Pause";
@@ -69,7 +72,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     public string AddMvpTimerHotkey { get => _addMvpTimerHotkey; set => Set(ref _addMvpTimerHotkey, NormalizeHotkey(value, "F4")); }
     [JsonIgnore] public bool HotkeyConflicts => new[] { SettingsHotkey, OverlaysHotkey, FinishMoveHotkey, TimersHotkey, DatabaseHotkey,
         QuestBrowserHotkey, QuestTrackerHotkey, PauseSessionHotkey, StartSessionHotkey, AddMvpTimerHotkey, InterfaceLayoutHotkey }
-        .Concat(Services.MvpTimerHotkeys.Keys(this)).Where(value => Services.HotkeyChord.TryParse(value,out _)).Select(Services.HotkeyChord.Canonical).GroupBy(value=>value).Any(group=>group.Count()>1);
+        .Concat(Services.MvpTimerHotkeys.Keys(this)).Concat([HoverItemCatalogHotkey, HoverItemSellHotkey, HoverItemBuyHotkey]).Where(value => Services.HotkeyChord.TryParse(value,out _)).Select(Services.HotkeyChord.Canonical).GroupBy(value=>value).Any(group=>group.Count()>1);
     [JsonIgnore] public bool FarmingHotkeyConflict => Services.FarmingHotkeys.HasConflict(this);
     private double _marketBackgroundRefreshMinutes = 10;
     private int _marketWatchHistoryRetentionDays = 30;
@@ -112,6 +115,7 @@ public sealed class AppSettings : INotifyPropertyChanged
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SupportsMarketWatch)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActiveMarketWatchRules)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActiveMvpTimers)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActiveTimerTabView)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActiveGoldGoblinPriceRules)));
             }
         }
@@ -158,6 +162,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     public string FinishMoveHotkey { get => _finishMoveHotkey; set => Set(ref _finishMoveHotkey, NormalizeHotkey(value, "Escape")); }
     public string TimersHotkey { get => _timersHotkey; set => Set(ref _timersHotkey, NormalizeHotkey(value, "F10")); }
     public string DatabaseHotkey { get => _databaseHotkey; set => Set(ref _databaseHotkey, NormalizeHotkey(value, "F7")); }
+    public string HoverItemCatalogHotkey { get => _hoverItemCatalogHotkey; set => Set(ref _hoverItemCatalogHotkey, NormalizeHotkey(value, "None")); }
+    public string HoverItemSellHotkey { get => _hoverItemSellHotkey; set => Set(ref _hoverItemSellHotkey, NormalizeHotkey(value, "None")); }
+    public string HoverItemBuyHotkey { get => _hoverItemBuyHotkey; set => Set(ref _hoverItemBuyHotkey, NormalizeHotkey(value, "None")); }
     public string QuestBrowserHotkey { get => _questBrowserHotkey; set => Set(ref _questBrowserHotkey, NormalizeHotkey(value,"F6")); }
     public string QuestTrackerHotkey { get => _questTrackerHotkey; set => Set(ref _questTrackerHotkey, NormalizeHotkey(value,"F5")); }
     [JsonIgnore] public bool QuestHotkeyConflict { get { var enabled=Services.QuestHotkeys.Enabled(this); return !enabled.Browser || !enabled.Tracker; } }
@@ -365,6 +372,40 @@ public sealed class AppSettings : INotifyPropertyChanged
     public ObservableCollection<ReminderItem> Reminders { get; set; } = [];
     public ObservableCollection<EquipmentTracker> Equipment { get; set; } = [];
     public ObservableCollection<MvpTimer> TocMvpTimers { get; set; } = [];
+    public ObservableCollection<string> TimerTabs { get; set; } = ["MVP"];
+
+    private int _activeTimerTab;
+    public int ActiveTimerTab
+    {
+        get => Math.Clamp(_activeTimerTab, 0, Math.Max(0, Math.Min(3, TimerTabs?.Count ?? 0) - 1));
+        set
+        {
+            var normalized = Math.Clamp(value, 0, 2);
+            if (_activeTimerTab == normalized) return;
+            Set(ref _activeTimerTab, normalized);
+            _timerTabView?.Refresh();
+        }
+    }
+
+    private System.Windows.Data.ListCollectionView? _timerTabView;
+    [JsonIgnore]
+    public System.Windows.Data.ListCollectionView ActiveTimerTabView
+    {
+        get
+        {
+            if (_timerTabView?.SourceCollection == ActiveMvpTimers) return _timerTabView;
+            _timerTabView = new System.Windows.Data.ListCollectionView(ActiveMvpTimers)
+            {
+                Filter = item => item is MvpTimer timer && EffectiveTimerTab(timer) == ActiveTimerTab
+            };
+            _timerTabView.LiveFilteringProperties.Add(nameof(MvpTimer.TabIndex));
+            _timerTabView.IsLiveFiltering = true;
+            return _timerTabView;
+        }
+    }
+
+    internal int EffectiveTimerTab(MvpTimer timer) => timer.TabIndex < Math.Min(3, TimerTabs?.Count ?? 0) ? timer.TabIndex : 0;
+
     [JsonIgnore] public ObservableCollection<MvpTimer> ActiveMvpTimers => ServerProfile == GameServerProfile.Toc ? TocMvpTimers : MvpTimers;
     public ObservableCollection<GoldGoblinPriceRule> TocGoldGoblinPriceRules { get; set; } = [];
     public ObservableCollection<GoldGoblinPriceRule> RagnarokPlusGoldGoblinPriceRules { get; set; } = [];
@@ -378,6 +419,10 @@ public sealed class AppSettings : INotifyPropertyChanged
     public ObservableCollection<BuffPanelGroup> BuffPanelGroups { get; set; } = [];
     public Dictionary<int, int> RagnarokPlusCraftStock { get; set; } = [];
     public Dictionary<string, List<DatabaseFavoriteList>> DatabaseFavoriteLists { get; set; } = [];
+    public double StorageDetailWidth { get; set; } = 300;
+    public int StorageCraftThreshold { get; set; } = 60;
+    public int StorageOvercharge { get; set; }
+    public HashSet<int> StoragePinnedItems { get; set; } = [];
     public ObservableCollection<LootList> LootLists { get; set; } = [];
     public LootListTrackerSettings LootListTracker { get; set; } = new();
     public double GoldGoblinEditorRatio { get; set; }
@@ -454,32 +499,58 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     public void SyncBuffPanelGroups()
     {
-        var groupNumbers = Effects
-            .Where(effect => effect.GroupNumber > 0)
-            .Select(effect => effect.GroupNumber).Distinct().OrderBy(number => number).ToList();
+        var members = Effects.Where(effect => effect.ShowOnBuffPanel && effect.GroupNumber > 0)
+            .ToLookup(effect => effect.GroupNumber);
 
-        foreach (var number in groupNumbers)
+        foreach (var number in members.Select(group => group.Key).Order())
         {
-            var group = BuffPanelGroups.FirstOrDefault(item => item.GroupNumber == number);
-            if (group is null)
+            if (BuffPanelGroups.Any(group => group.GroupNumber == number)) continue;
+            BuffPanelGroups.Add(new BuffPanelGroup
             {
-                group = new BuffPanelGroup
-                {
-                    GroupNumber = number,
-                    X = 900,
-                    Y = 360 + BuffPanelGroups.Count * 58
-                };
-                BuffPanelGroups.Add(group);
-            }
-
-            group.Effects.Clear();
-            foreach (var effect in Effects.Where(effect => effect.Enabled &&
-                         effect.ShowOnBuffPanel && effect.GroupNumber == number))
-                group.Effects.Add(effect);
+                GroupNumber = number,
+                X = 900,
+                Y = 360 + BuffPanelGroups.Count * 58
+            });
         }
 
-        foreach (var group in BuffPanelGroups.Where(group => !groupNumbers.Contains(group.GroupNumber)))
+        foreach (var group in BuffPanelGroups)
+        {
+            var ordered = members[group.GroupNumber].Where(effect => effect.Enabled)
+                .OrderBy(effect => effect.BuffPanelOrder).ToArray();
+            if (group.Effects.SequenceEqual(ordered)) continue;
             group.Effects.Clear();
+            foreach (var effect in ordered) group.Effects.Add(effect);
+        }
+    }
+
+    internal bool RemoveBuffPanel(BuffPanelGroup group)
+    {
+        if (!BuffPanelGroups.Contains(group)) return false;
+        foreach (var effect in Effects.Where(effect => effect.GroupNumber == group.GroupNumber))
+        {
+            effect.ShowOnBuffPanel = false;
+            effect.BuffPanelOrder = 0;
+        }
+
+        OverlayPanels.Remove($"buff:{group.GroupNumber}");
+        return BuffPanelGroups.Remove(group);
+    }
+
+    internal bool MoveBuffPanelEffect(BuffPanelGroup group, TrackedEffect effect, int destination)
+    {
+        var source = group.Effects.IndexOf(effect);
+        if (source < 0 || destination < 0 || destination >= group.Effects.Count || source == destination)
+            return false;
+
+        var ordered = Effects.Where(member => member.ShowOnBuffPanel && member.GroupNumber == group.GroupNumber)
+            .OrderBy(member => member.BuffPanelOrder).ToList();
+        var target = ordered.IndexOf(group.Effects[destination]);
+        ordered.Remove(effect);
+        ordered.Insert(target, effect);
+        for (var index = 0; index < ordered.Count; index++)
+            ordered[index].BuffPanelOrder = index - ordered.Count;
+        group.Effects.Move(source, destination);
+        return true;
     }
 
     public void SyncRewardGroups()

@@ -173,6 +173,9 @@
     <sys:String x:Key="EffectPanelsIndependent">Каждая панель настраивается независимо</sys:String>
     <sys:String x:Key="AddPanel">Добавить панель</sys:String>
     <sys:String x:Key="EffectPanelSettingsHint">Настройки применяются только к выбранной панели.</sys:String>
+    <sys:String x:Key="BuffPanelRows">Количество рядов</sys:String>
+    <sys:String x:Key="BuffPanelEffectsPerRow">Эффектов в ряду</sys:String>
+    <sys:String x:Key="BuffPanelAutoLayout">0 — автоматически. При нехватке места сетка расширяется.</sys:String>
     <sys:String x:Key="PanelPreview">Предпросмотр панели</sys:String>
     <sys:String x:Key="TestPanel">Проверить панель</sys:String>
     <sys:String x:Key="PanelEffects">Эффекты этой панели</sys:String>
@@ -304,7 +307,7 @@
     <sys:String x:Key="SelectMvpTimerTitle">Выберите таймер</sys:String>
     <sys:String x:Key="SelectMvpTimerHint">Здесь появятся его время, состояние и параметры уведомления.</sys:String>
     <sys:String x:Key="TimerRunning">таймер идёт</sys:String>
-    <sys:String x:Key="TimerCompleted">завершён — пора проверить MVP</sys:String>
+    <sys:String x:Key="TimerCompleted">завершён — проверьте респавн</sys:String>
     <sys:String x:Key="TimerNotStarted">не запущен</sys:String>
     <sys:String x:Key="TimerState">Состояние таймера</sys:String>
     <sys:String x:Key="TimerSoundTab">Звук</sys:String>
@@ -592,7 +595,9 @@
     <sys:String x:Key="QLevelFilter">Base Lv. персонажа</sys:String>
     <sys:String x:Key="QHuntingFaction">Фракция</sys:String>
     <sys:String x:Key="QHuntingReputation">Репутация за квест</sys:String>
-    <sys:String x:Key="ShowQuestLootPrefix">Показывать префикс [Q]</sys:String>
+    <sys:String x:Key="ShowCraftLootPrefix">Показывать префикс [C] — материалы крафта</sys:String>
+    <sys:String x:Key="LootPrefixSettings">Настройки префиксов</sys:String>
+    <sys:String x:Key="ShowQuestLootPrefix">Показывать префикс [Q] — квестовые предметы</sys:String>
     <sys:String x:Key="LootListRename">Переименовать</sys:String>
     <sys:String x:Key="LootListDeleteConfirm">Удалить список «{0}» со всеми предметами и прогрессом?</sys:String>
     <sys:String x:Key="LootListTrackerColumn">Трекер</sys:String>
@@ -893,7 +898,7 @@
     <sys:String x:Key="TimerMapField">Название карты</sys:String>
     <sys:String x:Key="OverlayImport">Импорт</sys:String>
     <sys:String x:Key="OverlayExport">Экспорт</sys:String>
-    <sys:String x:Key="TrackSteal">Отслеживать Steal</sys:String>
+    <sys:String x:Key="TrackSteal">Показывать префикс [S] — отслеживать Steal</sys:String>
     <sys:String x:Key="LootStolenCount">Украдено, шт.</sys:String>
     <sys:String x:Key="LootStolenRevenue">Украдено, z</sys:String>
     <sys:String x:Key="LootRegularCount">Обычная добыча, шт.</sys:String>
@@ -932,4 +937,16 @@
     <sys:String x:Key="HistoryCardBestRevenue">Лучшая по выручке</sys:String>
     <sys:String x:Key="HistoryCardItemQuantity">Найдено предметов</sys:String>
     <sys:String x:Key="ReminderCountdownTenths">Десятые доли при остатке меньше 10 сек.</sys:String>
+    <sys:String x:Key="StorageAnalysisTitle">Анализ хранилища</sys:String>
+    <sys:String x:Key="HoverItemCatalogHotkey">Предмет под курсором — база</sys:String>
+    <sys:String x:Key="HoverItemSellHotkey">Предмет под курсором — продажа</sys:String>
+    <sys:String x:Key="HoverItemBuyHotkey">Предмет под курсором — скупка</sys:String>
+    <sys:String x:Key="TimerTabLabel">Вкладка таймеров</sys:String>
+    <sys:String x:Key="TimerTabAdd">Добавить вкладку</sys:String>
+    <sys:String x:Key="TimerTrackerRefresh">Обновить трекер</sys:String>
+    <sys:String x:Key="TimerTabPrevious">Предыдущая вкладка</sys:String>
+    <sys:String x:Key="TimerTabNext">Следующая вкладка</sys:String>
+    <sys:String x:Key="TimerTrackerRefreshOne">Перезапустить таймер</sys:String>
+    <sys:String x:Key="TimerQuickRestart">Быстрый перезапуск без выбора координат</sys:String>
+    <sys:String x:Key="TimerTabDelete">Удалить вкладку</sys:String>
 </ResourceDictionary>

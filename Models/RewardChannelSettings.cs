@@ -40,6 +40,9 @@ public sealed class RewardChannelSettings : INotifyPropertyChanged
     private string _wantedLootColor = "#FF65E7FF";
     public string WantedLootColor { get => _wantedLootColor; set => Set(ref _wantedLootColor, value ?? "#FF65E7FF"); }
 
+    private bool _showCraftLootPrefix = true;
+    public bool ShowCraftLootPrefix { get => _showCraftLootPrefix; set => Set(ref _showCraftLootPrefix, value); }
+
     private bool _showQuestLootPrefix = true;
     public bool ShowQuestLootPrefix { get => _showQuestLootPrefix; set => Set(ref _showQuestLootPrefix, value); }
     private string _questLootColor = "#FFB99AFF";

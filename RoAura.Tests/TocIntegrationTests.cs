@@ -26,8 +26,10 @@ public sealed class TocIntegrationTests
     public void PacketSwitchOnlyDisablesFeaturesWhichReadPackets()
     {
         foreach (var feature in Enum.GetValues<AppFeature>())
-            Assert.Equal(!FeatureAvailability.RequiresPackets(feature),
+            Assert.Equal(feature != AppFeature.StorageAnalysis && !FeatureAvailability.RequiresPackets(feature),
                 FeatureAvailability.CanUse(GameServerProfile.Toc, false, feature));
+        Assert.True(FeatureAvailability.CanUse(GameServerProfile.RagnarokPlus, false, AppFeature.StorageAnalysis));
+        Assert.False(FeatureAvailability.CanUse(GameServerProfile.Toc, true, AppFeature.StorageAnalysis));
         Assert.True(FeatureAvailability.CanUse(GameServerProfile.Toc, true, AppFeature.Statistics));
         Assert.False(FeatureAvailability.CanUse(GameServerProfile.Other, true, AppFeature.Database));
         Assert.False(FeatureAvailability.CanUse(GameServerProfile.Rtm, true, AppFeature.GoldGoblin));
@@ -111,7 +113,7 @@ public sealed class TocIntegrationTests
             settings.MvpTimers.Add(new MvpTimer { Name = "Legacy" });
             store.Save(settings);
             var restored = new SettingsStore(root).Load();
-            Assert.Equal(15, restored.SettingsVersion);
+            Assert.Equal(16, restored.SettingsVersion);
             Assert.Equal("ToC", restored.ServerProfile);
             Assert.False(restored.PacketCaptureEnabled);
             Assert.Equal(1039, Assert.Single(restored.ActiveMvpTimers).MonsterId);

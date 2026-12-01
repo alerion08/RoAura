@@ -1,3 +1,4 @@
+using RoAura.Services;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -135,25 +136,28 @@ public partial class DatabaseDetailWindow
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Topmost = true
         };
         dialog.Background = Brushes.Transparent;
-        dialog.SetResourceReference(ForegroundProperty, "RoTextBrush");
+        DatabasePresentation.AddDialogStyles(dialog);
         var layout = new DockPanel();
-        var header = new Border { Padding = new Thickness(14,9,14,9), CornerRadius = new CornerRadius(8,8,0,0), Child = Heading(title, 17) };
-        header.SetResourceReference(Border.BackgroundProperty, "RoTitleBrush");
+        var header = new Border { Padding = new Thickness(14,9,14,9), CornerRadius = new CornerRadius(8,8,0,0), Child = Heading(title, 20) };
+        header.SetResourceReference(Border.BackgroundProperty, "DatabaseHead");
         DockPanel.SetDock(header, Dock.Top);
         layout.Children.Add(header);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12,0,12,10) };
         var cancel = new Button { Content = T("Отмена", "Cancel"), IsCancel = true };
         var confirm = new Button { Content = action, IsDefault = !danger };
-        confirm.SetResourceReference(StyleProperty, danger ? "DangerButtonStyle" : "PrimaryButtonStyle");
+        DatabasePresentation.SetActionStyle(confirm, danger);
         confirm.Click += (_, _) => { if (accept()) dialog.DialogResult = true; };
+        cancel.Height = confirm.Height = 32;
+        cancel.Margin = new Thickness(0, 0, 6, 0);
+        confirm.Margin = new Thickness(0);
         actions.Children.Add(cancel);
         actions.Children.Add(confirm);
         DockPanel.SetDock(actions, Dock.Bottom);
         layout.Children.Add(actions);
         layout.Children.Add(new Border { Padding = new Thickness(14,8,14,8), Child = body });
-        var frame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Child = layout };
-        frame.SetResourceReference(Border.BackgroundProperty, "RoWindowBrush");
-        frame.SetResourceReference(Border.BorderBrushProperty, "RoBorderBrush");
+        var frame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Child = layout };
+        frame.SetResourceReference(Border.BackgroundProperty, "DatabasePanel");
+        frame.SetResourceReference(Border.BorderBrushProperty, "DatabaseLine");
         dialog.Content = frame;
         return dialog;
     }
@@ -166,35 +170,99 @@ public partial class DatabaseDetailWindow
         return marker;
     }
 
-    private void AddItemActions(DatabaseItem item)
+    private System.Windows.Controls.Primitives.Popup? _itemActionsMenu;
+
+    private void AddItemActions(DatabaseItem item, Panel actions)
     {
         SetFavoriteEntry(new(DatabaseSearchKind.Items, item.Id.ToString(), item.Name));
-        var actions = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
-        if (GameServerProfile.SupportsMarketWatch(_database.Version))
-        {
-            actions.Children.Add(NewWatch("SELL", "Sell"));
-            if (_database.Version == GameServerProfile.RagnarokPlus) actions.Children.Add(NewWatch("BUY", "Buy"));
-        }
-        if (actions.Children.Count > 0) DetailsPanel.Children.Add(actions);
+        var server = _database.Version;
+        if (!GameServerProfile.SupportsMarketWatch(server) && server != GameServerProfile.RagnarokPlus) return;
 
-        Controls.MarketWatchStar NewWatch(string side, string label) => new()
+        var more = new Button { Content = "⋯", ToolTip = T("Действия предмета", "Item actions") };
+        System.Windows.Automation.AutomationProperties.SetName(more, more.ToolTip.ToString());
+        var menu = new StackPanel { MinWidth = 190 };
+        var frame = new Border { Child = menu, Padding = new Thickness(5), CornerRadius = new CornerRadius(7),
+            BorderThickness = new Thickness(1) };
+        frame.SetResourceReference(Border.BackgroundProperty, "DatabaseField");
+        frame.SetResourceReference(Border.BorderBrushProperty, "DatabaseLine");
+        var popup = new System.Windows.Controls.Primitives.Popup
         {
-            UseLabeledStyle = true,
-            Item = new MarketListing { ItemId = item.Id, ItemName = item.Name, ShopType = side },
-            Content = ItemActionLabel(label), Width = double.NaN, Height = double.NaN, FontSize = 12,
-            MinHeight = 32, Margin = new Thickness(2), Padding = new Thickness(3)
+            PlacementTarget = more, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false, AllowsTransparency = true, Child = frame
         };
-    }
-
-    private static TextBlock ItemActionLabel(string caption)
-    {
-        var label = new TextBlock { Text = caption + " ★" };
-        label.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(nameof(Button.Foreground))
+        _itemActionsMenu = popup;
+        var status = new StackPanel();
+        if (GameServerProfile.SupportsMarketWatch(server))
         {
-            RelativeSource = new System.Windows.Data.RelativeSource(
-                System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Button), 1)
-        });
-        return label;
+            AddWatch("SELL", T("Следить за продажей", "Watch selling"));
+            if (server == GameServerProfile.RagnarokPlus) AddWatch("BUY", T("Следить за скупкой", "Watch buying"));
+        }
+        if (server == GameServerProfile.RagnarokPlus)
+            AddLink(T("Карточка и рынок Ragnarok+", "Ragnarok+ item and market"), () =>
+            {
+                popup.IsOpen = false;
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        $"https://ragnarok.plus/item-db/{item.Id}") { UseShellExecute = true });
+                }
+                catch (System.ComponentModel.Win32Exception ex) { DebugLog.Write($"RAGNAROK+ ITEM LINK ERROR: {ex.Message}"); }
+            }, menu);
+        more.Click += (_, _) => popup.IsOpen = !popup.IsOpen;
+        popup.Opened += (_, _) => menu.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First));
+        frame.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            popup.IsOpen = false;
+            more.Focus();
+            e.Handled = true;
+        };
+        if (actions is System.Windows.Controls.Primitives.UniformGrid equal)
+        {
+            var parent = new DockPanel { Margin = equal.Margin };
+            equal.Margin = new Thickness(0);
+            var index = DetailsPanel.Children.IndexOf(equal);
+            DetailsPanel.Children.Remove(equal);
+            DockPanel.SetDock(more, Dock.Right);
+            parent.Children.Add(more);
+            parent.Children.Add(equal);
+            DetailsPanel.Children.Insert(index, parent);
+            DetailsPanel.Children.Insert(index + 1, status);
+        }
+
+        void AddWatch(string side, string label)
+        {
+            var listing = new MarketListing { ItemId = item.Id, ItemName = item.Name, ShopType = side };
+            var button = new Button();
+            AddLink(label, () =>
+            {
+                popup.IsOpen = false;
+                (Application.Current as App)?.ToggleMarketWatch(this, listing);
+                RefreshStatus();
+            }, menu);
+            button.SetResourceReference(StyleProperty, "DatabaseLinkRow");
+            button.Click += (_, _) =>
+            {
+                var rule = _settings.ActiveMarketWatchRules.FirstOrDefault(rule => rule.ItemId == item.Id && rule.Buying == (side == "BUY"));
+                if (rule is not null) (Application.Current as App)?.EditMarketWatch(this, rule);
+                RefreshStatus();
+            };
+            status.Children.Add(button);
+            RefreshStatus();
+
+            void RefreshStatus()
+            {
+                var current = _settings.ActiveMarketWatchRules.FirstOrDefault(rule => rule.ItemId == item.Id && rule.Buying == (side == "BUY"));
+                button.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
+                button.Content = (side == "BUY", current?.Enabled == true) switch
+                {
+                    (true, true) => T("Скупка отслеживается", "Buy orders are tracked"),
+                    (false, true) => T("Продажи отслеживаются", "Sales are tracked"),
+                    (true, false) => T("Отслеживание скупки на паузе", "Buy order tracking paused"),
+                    _ => T("Отслеживание продаж на паузе", "Sales tracking paused")
+                };
+            }
+        }
     }
 
     internal void ShowFavoriteLists(string? selectedName = null, bool navigate = true)
@@ -202,21 +270,21 @@ public partial class DatabaseDetailWindow
         if (navigate) Navigate(() => ShowFavoriteLists(selectedName, false));
         ++_detailVersion;
         Clear();
-        _appearanceRedraw = () => ShowFavoriteLists(selectedName, false);
         RefreshBackButton();
         DetailsScroll.ScrollToTop();
+        PanelTitle.Text = T("Избранное", "Favorites");
         AddSection(T("Избранное", "Favorites"));
 
         var lists = FavoriteLists;
         var chooser = new ComboBox { ItemsSource = lists.Select(list => list.Name).ToArray(), Margin = new Thickness(0, 4, 0, 4) };
-        DetailsPanel.Children.Add(chooser);
+
         var name = new TextBox { MaxLength = 80, Margin = new Thickness(0, 3, 0, 2) };
         DetailsPanel.Children.Add(Meta(T("Название списка", "List name")));
         DetailsPanel.Children.Add(name);
         var error = Meta("");
         var createRow = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
         var newColor = new DatabaseFavoriteList();
-        AddFavoriteButton(createRow, T("Создать список", "Create list"), () =>
+        AddFavoriteButton(createRow, T("Создать", "Create"), () =>
         {
             var title = name.Text.Trim();
             if (title.Length == 0 || lists.Any(list => string.Equals(list.Name, title, StringComparison.OrdinalIgnoreCase)))
@@ -239,14 +307,20 @@ public partial class DatabaseDetailWindow
             preview.Children.Add(new TextBlock { Text = T("Цвет нового списка", "New list color") });
             createColor.Content = preview;
         };
-        createRow.Children.Add(createColor);
+        var create = (Button)createRow.Children[0];
+        DatabasePresentation.SetActionStyle(create);
+        createRow.Children.Insert(0, createColor);
         DetailsPanel.Children.Add(createRow);
-        var management = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+
         var rename = new Button { Content = T("Переименовать", "Rename") };
-        var delete = new Button { Content = T("Удалить список", "Delete list") };
-        management.Children.Add(rename);
-        management.Children.Add(delete);
-        DetailsPanel.Children.Add(management);
+        var delete = new Button { Content = T("Удалить список", "Delete list"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        DatabasePresentation.SetActionStyle(delete, danger: true);
+        DetailsPanel.Children.Add(delete);
+        var listActions = new DockPanel { Margin = new Thickness(0, 3, 0, 5) };
+        DockPanel.SetDock(rename, Dock.Right);
+        listActions.Children.Add(rename);
+        listActions.Children.Add(chooser);
+        DetailsPanel.Children.Insert(1, listActions);
         rename.Click += (_, _) =>
         {
             if (chooser.SelectedIndex < 0) return;
@@ -321,8 +395,18 @@ public partial class DatabaseDetailWindow
                     DatabaseSearchKind.Monsters => T("Монстр", "Monster"),
                     _ => T("Карта", "Map")
                 };
-                AddFavoriteButton(row, $"{favorite.Name} · {type}", () => OpenFavorite(favorite),
-                    ResolveFavorite(favorite) is not null);
+                var target = ResolveFavorite(favorite);
+                var (icon, markerGlyph) = target switch
+                {
+                    DatabaseItem item => (item.LocalImagePng, "◇"),
+                    DatabaseMonster monster => (monster.LocalImagePng, "♞"),
+                    DatabaseMap map => (map.LocalImagePng, "▧"),
+                    _ => (null, "◇")
+                };
+                var entry = new StackPanel();
+                AddReferenceRow(favorite.Name, $"{type} · {favorite.Key}", "", icon, markerGlyph,
+                    target is null ? null : () => OpenFavorite(favorite), entry);
+                row.Children.Add(entry);
                 contents.Children.Add(row);
                 AddFavoriteNote(contents, favorite);
             }

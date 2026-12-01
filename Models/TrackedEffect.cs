@@ -95,6 +95,7 @@ public sealed class TrackedEffect : INotifyPropertyChanged
     public bool ShowNotificationBorder { get => _showNotificationBorder; set => Set(ref _showNotificationBorder, value); }
     public double AppearedSoundVolumePercent { get => _appearedSoundVolumePercent; set => Set(ref _appearedSoundVolumePercent, Math.Clamp(value, 0, 100)); }
     public double DisappearedSoundVolumePercent { get => _disappearedSoundVolumePercent; set => Set(ref _disappearedSoundVolumePercent, Math.Clamp(value, 0, 100)); }
+    public int BuffPanelOrder { get; set; }
     public bool ShowOnBuffPanel { get => _showOnBuffPanel; set => Set(ref _showOnBuffPanel, value); }
     public double RepeatProtectionSeconds { get => _repeatProtectionSeconds; set => Set(ref _repeatProtectionSeconds, Math.Clamp(value, 0, 60)); }
     private bool _highlightExpiration;

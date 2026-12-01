@@ -475,6 +475,7 @@ public partial class App : Application
         _databaseOverlay = new DatabaseOverlayWindow(settings, _activeDatabase, _marketService);
         _databaseOverlay.HideRequested += HideDatabase;
         _settingsWindow = new MainWindow(settings, _settingsStore, _overlay, _packetCapture, _goldGoblin);
+        _overlay.TimerRestartRequested += timer => _settingsWindow?.RestartMvpTimerInGame(timer, DateTime.UtcNow);
         if (AppEnvironment.IsDevelopment) _settingsWindow.Title = "RoAura DEV — Character Statistics";
         _settingsWindow.Show();
         _overlay.Show();
@@ -523,6 +524,9 @@ public partial class App : Application
             LocalizationService.ApplyLanguage("ru");
             _databaseOverlay.RefreshLanguage();
             _settingsWindow.ValidateServerNavigationSmoke();
+            if (Environment.GetEnvironmentVariable("ROAURA_QUEST_UI_SNAPSHOTS") is { Length: > 0 } snapshots &&
+                File.Exists(Path.Combine(AppContext.BaseDirectory, "Data", "ragnarokplus-barter.zip")))
+                _databaseOverlay.SaveDatabaseSmokeSnapshots(snapshots);
             DebugLog.Write("SMOKE TEST: startup completed successfully");
             Dispatcher.BeginInvoke(new Action(async () =>
             {
@@ -546,6 +550,10 @@ public partial class App : Application
             _inputHook.ToggleSettingsPressed += ToggleSettings;
             _inputHook.ToggleOverlaysPressed += ToggleOverlays;
             _inputHook.EscapePressed += ExitOverlayEditMode;
+            _inputHook.DatabaseEscapePressed += () => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_databaseOverlay?.IsDatabaseOpen == true) HideDatabase();
+            }));
             _inputHook.ToggleTimersPressed += ToggleTimers;
             _inputHook.StartSessionPressed += () => Dispatcher.BeginInvoke(() => StartCharacterStatisticsSession());
             _inputHook.InterfaceLayoutPressed += () => Dispatcher.BeginInvoke(() => _settingsWindow?.ToggleInterfaceLayout());
@@ -557,6 +565,7 @@ public partial class App : Application
                 Dispatcher.BeginInvoke(() => _settingsWindow?.RestartMvpTimerInGame(number, killedAtUtc));
             };
             _inputHook.ToggleDatabasePressed += ToggleDatabase;
+            _inputHook.HoverItemPressed += action => Dispatcher.BeginInvoke(new Action(() => LookupHoveredItem(action)));
             _inputHook.ToggleQuestBrowserPressed+=()=>Dispatcher.BeginInvoke(()=>_settingsWindow?.ToggleQuestBrowser());
             _inputHook.ToggleQuestTrackerPressed+=()=>Dispatcher.BeginInvoke(()=>_settingsWindow?.ToggleQuestTracker());
             _inputHook.Install();
@@ -1027,6 +1036,7 @@ public partial class App : Application
         var settings = _settingsWindow.Settings;
         if (LootLists.RecordPickup(settings, settings.ServerProfile, packet.ItemId, packet.Count))
             _settingsWindow.RequestSave();
+        else if (LootLists.IsPickupPaused(settings, settings.ServerProfile, packet.ItemId)) return;
         if (CurrentCharacterStatistics()?.SessionPaused == true) return;
         var item = _itemCatalog.GetValueOrDefault(packet.ItemId) ?? new ItemEntry
         {
@@ -1427,6 +1437,65 @@ public partial class App : Application
         return ids.Length == 1 ? ids[0] : null;
     }
 
+    private bool _hoverLookupRunning;
+
+    private async void LookupHoveredItem(HoverItemAction action)
+    {
+        if (_hoverLookupRunning || _settingsWindow?.Settings is not { } settings ||
+            _activeDatabase is not { } database || _databaseOverlay is not { } overlay ||
+            !GameServerProfile.SupportsDatabaseOverlay(settings.ServerProfile) ||
+            (action != HoverItemAction.Catalog && !GameServerProfile.SupportsMarket(settings.ServerProfile)) ||
+            !ForegroundProcess.TryGetForegroundAllowedBounds(settings.AllowedProcesses, out var bounds)) return;
+
+        var profile = settings.ServerProfile;
+        _hoverLookupRunning = true;
+        try
+        {
+            var capture = HoverItemLookup.Capture(bounds, QuestWindowNative.Cursor());
+            if (capture is null)
+            {
+                overlay.ShowHoverReadError();
+                RefreshKeyboardMode();
+                DebugLog.Write("HOVER ITEM LOOKUP: capture unavailable");
+                return;
+            }
+            var lines = await HoverItemLookup.ReadAsync(capture);
+            if (!StillInGame()) return;
+            var matches = lines.Select(line => HoverItemLookup.Match(line, database.Items))
+                .FirstOrDefault(items => items.Length != 0) ?? [];
+            var recognized = lines.FirstOrDefault(line => line.Any(char.IsLetter));
+            var suggestions = matches.Length == 0 && recognized is not null
+                ? HoverItemLookup.Suggest(recognized, database.Items) : [];
+            DebugLog.Write($"HOVER ITEM LOOKUP: {lines.Length} lines, {matches.Length} matches, {suggestions.Length} suggestions");
+            var navigation = overlay.ShowHoveredItemsAsync(action, matches.Length == 0 ? suggestions : matches,
+                HoverItemLookup.SearchText(recognized), matches.Length == 0);
+            RefreshKeyboardMode();
+            await navigation;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"HOVER ITEM LOOKUP: {ex.GetType().Name}: {ex.Message}");
+            if (StillInGame())
+            {
+                overlay.ShowHoverReadError();
+                RefreshKeyboardMode();
+            }
+        }
+        finally { _hoverLookupRunning = false; }
+
+        bool StillInGame() => ReferenceEquals(_databaseOverlay, overlay) && settings.ServerProfile == profile &&
+            ForegroundProcess.TryGetForegroundAllowedBounds(settings.AllowedProcesses, out var current) && current == bounds;
+    }
+
+    internal RagnarokPlusMarketWindow? StorageBrowser => _databaseOverlay?.StorageBrowser;
+
+    internal void OpenStorageDatabaseCard(object target)
+    {
+        if (_databaseOverlay is null || _settingsWindow?.Settings.ServerProfile != GameServerProfile.RagnarokPlus) return;
+        if (target is int id) OpenQuestDatabaseCard(DatabaseSearchKind.Items, id);
+        else { _databaseOverlay.ShowQuestCard(target); RefreshKeyboardMode(); }
+    }
+
     internal bool OpenQuestDatabaseCard(DatabaseSearchKind kind, int id)
     {
         if (_activeDatabase is null || _databaseOverlay is null ||
@@ -1490,7 +1559,12 @@ public partial class App : Application
                 _settingsWindow?.Settings.AllowedProcesses ?? [], out _)) { }
     }
 
-    public void RefreshKeyboardMode()=>_inputHook?.SetKeyboardBlocked(_databaseOverlay?.IsDatabaseOpen==true || _settingsWindow?.IsQuestBrowserOpen==true || _settingsWindow?.IsMvpWizardOpen==true);
+    public void RefreshKeyboardMode()
+    {
+        var databaseOpen = _databaseOverlay?.IsDatabaseOpen == true;
+        _inputHook?.SetDatabaseEscapeEnabled(databaseOpen);
+        _inputHook?.SetKeyboardBlocked(databaseOpen || _settingsWindow?.IsQuestBrowserOpen == true || _settingsWindow?.IsMvpWizardOpen == true);
+    }
 
     public void CloseDatabaseOverlay()
     {

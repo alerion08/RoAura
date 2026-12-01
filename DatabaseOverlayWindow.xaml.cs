@@ -45,6 +45,14 @@ public partial class DatabaseOverlayWindow : Window
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _market = market ?? throw new ArgumentNullException(nameof(market));
         InitializeComponent();
+        UpdateDatabasePalette();
+        Loaded += (_, _) =>
+        {
+            AppearanceService.Changed -= UpdateDatabasePalette;
+            AppearanceService.Changed += UpdateDatabasePalette;
+            UpdateDatabasePalette();
+        };
+        Closed += (_, _) => AppearanceService.Changed -= UpdateDatabasePalette;
         _details = new DatabaseDetailWindow(settings, database);
         _details.GetSpringFarmOffers = _market.ReadCachedOffers;
         _details.LookupMarketSide = async (item, side, cancellation) =>
@@ -60,6 +68,8 @@ public partial class DatabaseOverlayWindow : Window
             var results = await _market.SearchAsync(item.Name, side, cancellation);
             return results.Where(offer => offer.ItemId == item.Id).ToArray();
         };
+        KeyDown += CloseOnEscape;
+        _details.KeyDown += CloseOnEscape;
         _details.HideRequested += () => HideRequested?.Invoke();
         _market.DataUpdated += Market_DataUpdated;
         RefreshLanguage();
@@ -102,11 +112,13 @@ public partial class DatabaseOverlayWindow : Window
         ItemsMode.Header = T("Предметы", "Items");
         MapsMode.Header = T("Карты", "Maps");
         MarketMode.Header = T("Маркет", "Market");
-        RecentCardsButton.Content = T("Недавно просмотрено", "Recently viewed");
+        RecentCardsButton.Content = T("Недавние", "Recent");
         ItemSlotsLabel.Text = T("Слотов от", "Min. slots");
         DropItemLabel.Text = T("Предмет дропа: название или ID", "Drop item name or ID");
         NpcPriceSort.Content = T("Сначала дорогие у NPC", "Highest NPC sell price first");
-        FavoriteListsButton.Content = T("Избранное", "Favorites");
+        FavoriteListsButton.Content = T("☆ Избранное", "☆ Favorites");
+        DatabaseHotkeyHint.Text = T($"{_settings.DatabaseHotkey} · закрыть", $"{_settings.DatabaseHotkey} · close");
+        ResetMonsterFiltersButton.Content = T("Сбросить фильтры", "Reset filters");
         MarketSellMode.Content = T("Продажа", "Selling");
         MarketBuyMode.Content = T("Покупка", "Buying");
         SearchButton.Content = T("Найти", "Search");
@@ -114,6 +126,8 @@ public partial class DatabaseOverlayWindow : Window
         CompactMarketPrices.Content = T("Цены в млн", "Prices in millions");
         MarketTypeLabel.Text = T("Тип магазина:", "Shop type:");
         var ragnarokPlus = _settings.ServerProfile == GameServerProfile.RagnarokPlus;
+        BarterMode.Header = T("Бартер", "Barter");
+        BarterMode.Visibility = ragnarokPlus ? Visibility.Visible : Visibility.Collapsed;
         RagnarokPlusSignInButton.Content = T("Войти", "Sign in");
         RagnarokPlusSignInButton.Visibility = ragnarokPlus ? Visibility.Visible : Visibility.Collapsed;
         AdvancedHeaderText.Text = T("Расширенный поиск", "Advanced search");
@@ -181,11 +195,72 @@ public partial class DatabaseOverlayWindow : Window
         _details.ShowDetails(card);
     }
 
+    private void CloseOnEscape(object sender, KeyEventArgs args)
+    {
+        if (args.Key != Key.Escape || args.Handled || !IsDatabaseOpen) return;
+        args.Handled = true;
+        HideRequested?.Invoke();
+    }
+
+    private HoverItemAction? _hoverChoiceAction;
+
+    internal async Task ShowHoveredItemsAsync(HoverItemAction action, DatabaseItem[] items, string recognized, bool approximate)
+    {
+        if (!IsDatabaseOpen) ShowForGame();
+        SearchModeTabs.SelectedItem = ItemsMode;
+        _hoverChoiceAction = null;
+
+        if (items.Length == 1 && !approximate)
+        {
+            await OpenHoveredItemAsync(action, items[0]);
+            return;
+        }
+
+        _restoringSearchQuery = true;
+        SearchBox.Text = recognized;
+        SearchBox.CaretIndex = recognized.Length;
+        _searchQueries[DatabaseSearchKind.Items] = recognized;
+        _restoringSearchQuery = false;
+        _details.ResetDetails();
+        ResultsList.ItemsSource = items.Select(item =>
+            new DatabaseSearchResult(DatabaseSearchKind.Items, item, item.Name, $"#{item.Id} · {item.Type}")).ToArray();
+        _hoverChoiceAction = items.Length != 0 ? action : null;
+        FooterText.Text = items.Length == 0
+            ? (recognized.Length == 0 ? T("Не удалось прочитать подсказку.", "Could not read the tooltip.") :
+                T("Название распознано, но в каталоге нет совпадения. Поправьте запрос.", "Name read, but no catalog match. Edit the query."))
+            : T("Выберите нужный предмет.", "Choose the item to open.");
+    }
+
+    internal void ShowHoverReadError()
+    {
+        if (!IsDatabaseOpen) ShowForGame();
+        SearchModeTabs.SelectedItem = ItemsMode;
+        FooterText.Text = T("Распознавание подсказки недоступно. Используйте поиск по названию.", "Tooltip recognition unavailable. Search by name instead.");
+    }
+
+    private async Task OpenHoveredItemAsync(HoverItemAction action, DatabaseItem item)
+    {
+        if (action == HoverItemAction.Catalog)
+        {
+            SearchBox.Text = $"#{item.Id}";
+            ShowQuestCard(item);
+            return;
+        }
+
+        // Configure the side before switching tabs, so its Checked handler does not submit another search.
+        MarketBuyMode.IsChecked = action == HoverItemAction.Buying;
+        MarketSellMode.IsChecked = action == HoverItemAction.Selling;
+        SearchModeTabs.SelectedItem = MarketMode;
+        SearchBox.Text = $"#{item.Id}";
+        await RefreshMarketResultsAsync(item);
+    }
+
     public void HideDatabase()
     {
         _marketSearchCancellation?.Cancel();
         _marketSearchCancellation = null;
         _marketSearchVersion++;
+        _hoverChoiceAction = null;
         IsDatabaseOpen = false;
         _visibilityTimer.Stop();
         Hide();
@@ -264,14 +339,16 @@ public partial class DatabaseOverlayWindow : Window
             (int)Math.Round(bottomRight.X), (int)Math.Round(bottomRight.Y));
 
         var margin = Math.Clamp(gameWidth * .008, 6, 14);
-        var panelWidth = Math.Clamp(gameWidth * .205, 320, 390);
+        var available = Math.Max(660, gameWidth - 2 * margin - 24);
+        var panelWidth = Math.Min(Math.Clamp(gameWidth * .205, 320, 390), available - 340);
+        var detailsWidth = Math.Min(Math.Clamp(gameWidth * .218, 340, 406), available - panelWidth);
         var panelHeightMaximum = Math.Max(460, gameHeight - margin * 2);
         var panelHeight = Math.Clamp(gameHeight * .82, 460, panelHeightMaximum);
         Width = panelWidth;
         Height = Math.Min(panelHeight, gameHeight);
         Left = topLeft.X + margin;
         Top = topLeft.Y + (gameHeight - Height) / 2;
-        _details.PlaceForGame(dipBounds, panelWidth, Height, margin);
+        _details.PlaceForGame(dipBounds, detailsWidth, Height, margin);
         foreach (var dialog in OwnedWindows.Cast<Window>().Concat(_details.OwnedWindows.Cast<Window>()).OfType<MarketWatchDialog>())
             PositionWatchDialog(dialog);
     }
@@ -360,6 +437,15 @@ public partial class DatabaseOverlayWindow : Window
     private void RefreshResults()
     {
         RefreshCatalogDownloadButton();
+        if (_kind == DatabaseSearchKind.Barter)
+        {
+            var offers = RagnarokPlusBarterCatalog.Search(SearchBox.Text).ToArray();
+            ResultsList.ItemsSource = offers;
+            FooterText.Text = T($"Обменов: {offers.Length}", $"Offers: {offers.Length}");
+            if (offers.Length > 0) ResultsList.SelectedIndex = 0;
+            else _details.ResetDetails();
+            return;
+        }
         if (CatalogRequired && _kind != DatabaseSearchKind.Market)
         {
             ResultsList.ItemsSource = null;
@@ -396,6 +482,8 @@ public partial class DatabaseOverlayWindow : Window
                 FooterText.Text = T($"Нет результатов. Возможно: {suggestion}", $"No results. Did you mean {suggestion}?");
         }
     }
+
+    internal RagnarokPlusMarketWindow StorageBrowser => _ragnarokPlusMarket ??= new();
 
     private async void RagnarokPlusSignIn_Click(object sender, RoutedEventArgs e)
     {
@@ -448,7 +536,7 @@ public partial class DatabaseOverlayWindow : Window
     }
 
     private DatabaseSearchResult MarketResult(MarketListing listing) =>
-        new(DatabaseSearchKind.Market, listing, $"{listing.ItemName} · {MarketPriceCaption(listing.Price)}" +
+        new(DatabaseSearchKind.Market, listing, listing.ItemName +
             (string.IsNullOrWhiteSpace(listing.GameMode) ? "" : $" · {listing.GameMode}"),
             T($"{listing.Quantity} шт.", $"{listing.Quantity} pcs") + MarketLotTotal(listing) +
             $" · {listing.Owner} · {listing.Map} ({listing.X},{listing.Y})");
@@ -526,7 +614,10 @@ public partial class DatabaseOverlayWindow : Window
                 RecordRagnarokPlusOffers(item.Id, listings, type == "BUY");
             }
             else
-                listings = await _market.SearchAsync(query, type, cancellation.Token);
+            {
+                listings = await _market.SearchAsync(selectedItem?.Name ?? query, type, cancellation.Token);
+                if (selectedItem is not null) listings = listings.Where(offer => offer.ItemId == selectedItem.Id).ToArray();
+            }
             if (searchVersion != _marketSearchVersion || cancellation.IsCancellationRequested) return;
             ResultsList.ItemsSource = listings.Select(MarketResult).ToList();
             if (SearchBox.Text.Trim() == query) ShowMarketPriceDepth(listings, type == "BUY", previousListings);
@@ -578,6 +669,7 @@ public partial class DatabaseOverlayWindow : Window
     {
         if (e.Source is TabControl { SelectedItem: TabItem { Tag: string tag } } && Enum.TryParse(tag, out DatabaseSearchKind kind))
         {
+            _hoverChoiceAction = null;
             var previousKind = _kind;
             _kind = kind;
             // Selection can change while InitializeComponent constructs the visual tree.
@@ -617,6 +709,7 @@ public partial class DatabaseOverlayWindow : Window
     private void Search_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!IsLoaded || _restoringSearchQuery) return;
+        _hoverChoiceAction = null;
         _searchQueries[_kind] = SearchBox.Text;
         if (_kind == DatabaseSearchKind.Market) ClearMarketPriceDepth();
         else RefreshResults();
@@ -648,6 +741,12 @@ public partial class DatabaseOverlayWindow : Window
     private async void Results_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ResultsList.SelectedItem is not DatabaseSearchResult result) return;
+        if (_hoverChoiceAction is { } hoverAction && result.Value is DatabaseItem hovered)
+        {
+            _hoverChoiceAction = null;
+            await OpenHoveredItemAsync(hoverAction, hovered);
+            return;
+        }
         if (_kind == DatabaseSearchKind.Market && _settings.ServerProfile == GameServerProfile.RagnarokPlus &&
             result.Value is DatabaseItem item)
         {
@@ -660,9 +759,9 @@ public partial class DatabaseOverlayWindow : Window
         _details.ShowDetails(result.Value);
     }
     private void AdvancedFilter_Changed(object sender, RoutedEventArgs e)
-    { if (IsLoaded && _kind == DatabaseSearchKind.Monsters) RefreshResults(); }
+    { if (IsLoaded && !_resettingMonsterFilters && _kind == DatabaseSearchKind.Monsters) RefreshResults(); }
     private void AdvancedFilter_Changed(object sender, TextChangedEventArgs e)
-    { if (IsLoaded && _kind == DatabaseSearchKind.Monsters) RefreshResults(); }
+    { if (IsLoaded && !_resettingMonsterFilters && _kind == DatabaseSearchKind.Monsters) RefreshResults(); }
 
     private void ItemFilters_Changed(object sender, RoutedEventArgs e)
     {
@@ -735,7 +834,7 @@ public partial class DatabaseOverlayWindow : Window
 
     private void RefreshCatalogDownloadButton()
     {
-        CatalogDownloadPanel.Visibility = CatalogRequired ? Visibility.Visible : Visibility.Collapsed;
+        CatalogDownloadPanel.Visibility = CatalogRequired && _kind != DatabaseSearchKind.Barter ? Visibility.Visible : Visibility.Collapsed;
         CatalogDownloadButton.Content = T("Открыть настройки", "Open settings");
         CatalogDownloadStatus.Text = T("Загрузите базу для этого сервера.", "Download the database for this server.");
     }

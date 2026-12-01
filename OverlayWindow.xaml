@@ -237,23 +237,18 @@
                         </Border.Style>
                         <ItemsControl ItemsSource="{Binding Effects}" Tag="{Binding}"><ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Visibility" Value="{Binding CharacterScope.IsAllowed, Converter={StaticResource BoolToVisibility}}"/></Style></ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Orientation="{Binding Tag.Direction, RelativeSource={RelativeSource AncestorType=ItemsControl}}" /></ItemsPanelTemplate>
+                                <ItemsPanelTemplate>
+                                    <controls:BuffPanelLayout
+                                        Gap="{Binding Tag.Gap, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        RowLimit="{Binding Tag.PanelRows, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        ColumnLimit="{Binding Tag.EffectsPerRow, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        IsVertical="{Binding Tag.IsVertical, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Width="{Binding Tag.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                          Height="{Binding Tag.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                          >
-                                        <Grid.Style>
-                                            <Style TargetType="Grid">
-                                                <Setter Property="Margin" Value="0,0,4,0"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Tag.Direction, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="Vertical">
-                                                        <Setter Property="Margin" Value="{Binding Tag.Gap, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BottomMargin}}"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Grid.Style>
+                                          Height="{Binding Tag.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                                         <Border Padding="{Binding Tag.IconPadding, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource IconPadding}}"
                                                 BorderThickness="1" BorderBrush="#B8C5CBD4" CornerRadius="3" ClipToBounds="True">
                                             <Border.Opacity>
@@ -655,7 +650,8 @@
                     MouseLeftButtonDown="MvpTimerPanel_MouseLeftButtonDown" MouseMove="MvpTimerPanel_MouseMove" MouseLeftButtonUp="MvpTimerPanel_MouseLeftButtonUp">
                 <StackPanel>
                 <TextBlock x:Name="TimerPanelPreview" Text="{DynamicResource MvpTimers}" FontWeight="Bold" Foreground="#FFFFD45C" Visibility="Collapsed" Margin="0,0,0,5"/>
-                <ItemsControl ItemsSource="{Binding ActiveMvpTimers}">
+                <Border x:Name="TimerHeaderAnchor" Height="29" MinWidth="132"/>
+                <ItemsControl x:Name="TimerRows" ItemsSource="{Binding ActiveTimerTabView}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -704,6 +700,8 @@
                 </ItemsControl>
                 </StackPanel>
             </Border>
+            <ItemsControl x:Name="TimerRowsMeasure" Visibility="Hidden" IsHitTestVisible="False"
+                          ItemsSource="{Binding ActiveMvpTimers}" ItemTemplate="{Binding ItemTemplate, ElementName=TimerRows}"/>
         </Canvas>
 
         <Canvas x:Name="LootListTrackerLayer" IsHitTestVisible="False" ClipToBounds="True"

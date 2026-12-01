@@ -1,11 +1,44 @@
 # Project state
 
+## Storage analysis development
+
+The 2026-12-01 Ragnarok+ catalog refresh is available through the catalog updater. It supplies HP and attack for all 478 catalog monsters and restores their spawn links. The development client uses barter images as fallbacks for item lists, marks hover-item shortcuts as BETA with no default assignments, and includes Storage Analysis in Navigation preferences. With the preference enabled, Storage Analysis is visible but disabled on other servers.
+
+The approved storage prototype is implemented in the native Storage and Crafting workspaces. The compact overview, filters and item/card layouts use the existing theme and live catalog data.
+
+The `integration/storage-analysis` branch contains the selected storage workspace and crafting assistant improvements. Review on Windows with a real Ragnarok+ account, current market cache, both game modes and the installed item, quest and barter catalogs. Verify narrow layout and both themes before considering publication.
+
+The same integration branch adds effect panel ordering, configurable grid layout and deletion, timer list reordering and a compact loot-list delete icon. In Ragnarok, verify that preview and in-game order agree and that numbered restart shortcuts follow the saved timer order.
+
+Storage refresh opens the shared Ragnarok+ sign-in window when the site redirects to login or the storage API reports an expired session. The storage request uses a public same-origin page in the shared WebView rather than navigating to the protected storage page first. The refresh deadline includes browser queueing and initialization. The sidebar hides empty group headings, and Statistics groups the loot prefixes in General settings.
+
 ## Current published baseline — RoAura 3.7.1
 
 - [v3.7.1](https://github.com/alerion08/RoAura/releases/tag/v3.7.1) was published from main commit `59fb53eda45f2961ab02c9156945805be1caaa16` after PR #27. Start subsequent work from current `main`.
 - Ragnarok+ skips post-cast delay status 46 during automatic effect and reminder learning. Existing status IDs continue to be used for live tracking. The owner confirmed the fix in the development build.
 - [Windows publication run](https://github.com/alerion08/RoAura/actions/runs/45878759571) passed 464 tests, startup/input checks, portable and installer builds, and clean installation verification. The release includes the Windows installer, portable archive and checksum manifest.
 - Manual regression checks on the published package include party-member casts on the recipient's client and existing manually configured status IDs.
+
+## Ragnarok+ storage analysis in development
+
+- The storage section reads `/storage` on demand in the existing signed-in Ragnarok+ WebView2 session. Inventory is kept in memory. Softcore and Hardcore are analyzed separately across their three slots.
+- Vending prices use cached listings per mode. Value is the higher of NPC unit price and lowest cached sell listing times quantity. Crafting readiness measures material quantities, excludes recipes under 60%, and shows barter Zeny fees separately.
+- Live authentication and a full account inventory have not been verified in Windows.
+
+## Database redesign in development
+
+- Branch `integration/database-redesign` uses the 3.7.1 published baseline rooted at main `2a10854` with the tested barter integration `7cf6750` as its implementation parent.
+- Visual reference: the 27 November database HTML prototype with SHA-256 `b92319a2d3476a1a356c3835639e590ed10b12152a9cdc121d3ee74158d45e83`. The redesign stays within the database windows and uses the existing search, market, farming, favorites and barter command paths.
+- Manual acceptance includes the narrow and high-DPI client sizes in the design specification, theme changes with a live card, cross-card and quest return, and live market actions.
+
+## Loot tracker toggle fixes in development
+
+- Tracker checkboxes immediately refresh the overlay. Inactive loot-list rows stop counting pickups. A pickup is also skipped in session statistics when the item belongs only to inactive rows on the current server.
+
+## Ragnarok+ barter catalog in development
+
+- The offline Barter tab uses the supplied collector snapshot with 541 exchange offers across 88 shops. Keep exchange variants separate so their material quantities are preserved. Missing item IDs may resolve by an exact unique name in the installed item catalog.
+- Barter materials with known IDs join the craft material index used by loot statistics and the [C] notification prefix. The loot-list table supports removing an item by its trash button or Delete key.
 
 ## Previous published baseline — RoAura 3.7.0
 
@@ -65,7 +98,7 @@
 - Gold Goblin matches Statistics session controls and supports excluding the selected item without replacing its price source.
 - Database search modes use section tabs. The star inside the card’s top-right corner opens a themed, color-coded checklist contained in the card window. Create new opens a themed dialog and bookmarks the current card in the new list. List management remains available from Favorites.
 - The icon picker opens profession choices from the whole field and filters them without rewriting the editable query.
-- The published Ragnarok+ archive tagged catalog-ragnarokplus-2026-11-22 has 478 monsters with no HP or attack values. The current collector takes identity and experience from the index and exports drops and spawns from each card, but only uses Combat Stats as a page readiness signal. The UI marks missing combat data. Importing combat stats requires an updated collector and a new catalog snapshot.
+- The original 2026-11-22 Ragnarok+ archive had 478 monsters with no HP or attack values. The current collector takes identity and experience from the index and exports drops and spawns from each card, but only uses Combat Stats as a page readiness signal. The UI marks missing combat data. The 2026-12-01 collector snapshot resolved that gap in the downloadable catalog.
 
 ## Refreshed quest snapshot and equipment icon picker
 

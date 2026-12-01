@@ -14,7 +14,7 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
     private static readonly Uri Home = new($"https://{Host}/");
     private readonly WebView2 _browser = new();
     private readonly SemaphoreSlim _operation = new(1, 1);
-    private bool _initialized;
+    private Task? _initialization;
     private static readonly System.Net.Http.HttpClient MapClient = new() { Timeout = TimeSpan.FromSeconds(4) };
 
     public RagnarokPlusMarketWindow()
@@ -39,9 +39,9 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         await _operation.WaitAsync();
         try
         {
-            ShowInteractive();
+            if (!IsVisible) ShowBackground();
             await InitializeAsync();
-            _browser.CoreWebView2.Navigate(new Uri(Home, "login").AbsoluteUri);
+            ShowSignInPage();
         }
         finally { _operation.Release(); }
     }
@@ -122,12 +122,23 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         Activate();
     }
 
+    private void ShowSignInPage()
+    {
+        ShowInteractive();
+        if (!IsSignInPage(_browser.CoreWebView2.Source))
+            _browser.CoreWebView2.Navigate(new Uri(Home, "login").AbsoluteUri);
+    }
+
+    internal static bool IsSignInPage(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var source) && IsRagnarokPlus(source) &&
+        source.AbsolutePath.TrimEnd('/') == "/login";
+
     private void EnsurePage(string path, bool interactive = true)
     {
         if (Uri.TryCreate(_browser.CoreWebView2.Source, UriKind.Absolute, out var source) && IsRagnarokPlus(source))
         {
             if (source.AbsolutePath.TrimEnd('/') == path.TrimEnd('/')) return;
-            if (source.AbsolutePath == "/login")
+            if (IsSignInPage(source.AbsoluteUri))
             {
                 if (interactive) ShowInteractive();
                 throw new RagnarokPlusSignInRequiredException();
@@ -237,9 +248,15 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
         }
     }
 
-    private async Task InitializeAsync()
+    private Task InitializeAsync()
     {
-        if (_initialized) return;
+        if (_initialization is null || _initialization.IsFaulted || _initialization.IsCanceled)
+            _initialization = InitializeCoreAsync();
+        return _initialization;
+    }
+
+    private async Task InitializeCoreAsync()
+    {
         var directory = Path.Combine(AppEnvironment.LocalDirectory, "RagnarokPlusWebView");
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: directory);
         await _browser.EnsureCoreWebView2Async(environment);
@@ -254,7 +271,6 @@ internal sealed partial class RagnarokPlusMarketWindow : Window
                 e.Cancel = true;
         };
         core.NewWindowRequested += (_, e) => e.Handled = true;
-        _initialized = true;
     }
 
     private async Task NavigateAsync(Uri uri, CancellationToken cancellationToken)

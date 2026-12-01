@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         _packetCapture.EquipmentChanged += OnLearningEquipmentObserved;
         _packetCapture.EquipmentIdentityMissing += OnLearningEquipmentObserved;
         DataContext = settings;
-        TableLayout.Attach(GoldGoblinLootGrid, settings, "gold-goblin-loot", RequestSave);
+        TableLayout.Attach(GoldGoblinLootGrid, settings, "gold-goblin-loot", RequestSave, fitToViewport: true);
         TableLayout.Attach(GoldGoblinRulesGrid, settings, "gold-goblin-rules", RequestSave,
             GoldGoblinRuleNameColumn);
         _restoreGoldGoblinSplit = GoldGoblinSplitLayout.Attach(GoldGoblinItemSplitter, GoldGoblinItemEditorColumn,
@@ -178,7 +178,7 @@ public partial class MainWindow : Window
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
         foreach (var button in new[] { HomeNavButton, CooldownNavButton, EffectsNavButton, RemindersNavButton,
-            EquipmentNavButton, MvpNavButton, LootNavButton, GoldGoblinNavButton, DatabaseNavButton, QuestsNavButton })
+            EquipmentNavButton, MvpNavButton, LootNavButton, GoldGoblinNavButton, DatabaseNavButton, QuestsNavButton, StorageNavButton })
             button.IsChecked = false;
         MainTabs.SelectedIndex = 9;
     }
@@ -293,6 +293,8 @@ public partial class MainWindow : Window
     private void Settings_RuntimeChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_applyingPreset) return;
+        if (e.PropertyName == nameof(AppSettings.ActiveTimerTab) && TimerTabStrip.IsLoaded)
+            RenderTimerTabs();
         if (e.PropertyName == nameof(AppSettings.TrackSteal))
         {
             RequestSave();
@@ -331,8 +333,8 @@ public partial class MainWindow : Window
             (EffectsNavButton, AppFeature.Effects, 2), (RemindersNavButton, AppFeature.Reminders, 3),
             (EquipmentNavButton, AppFeature.Equipment, 4), (MvpNavButton, AppFeature.MvpTimers, 5),
             (LootNavButton, AppFeature.Statistics, 6), (GoldGoblinNavButton, AppFeature.GoldGoblin, 7),
-            (DatabaseNavButton, AppFeature.Database, 8), (QuestsNavButton, AppFeature.Quests, 10) ];
-        ServicesNavHeading.Visibility = Visibility.Visible;
+            (DatabaseNavButton, AppFeature.Database, 8), (QuestsNavButton, AppFeature.Quests, 10),
+            (StorageNavButton, AppFeature.StorageAnalysis, 11) ];
         foreach (var (button, feature, i) in destinations)
         {
             var enabled = FeatureAvailability.CanUse(Settings.ServerProfile, Settings.PacketCaptureEnabled, feature);
@@ -345,6 +347,11 @@ public partial class MainWindow : Window
             if (MainTabs.Items[i] is TabItem tab) { tab.Visibility = Visibility.Visible; tab.IsEnabled = enabled; }
             if ((!enabled || button.Visibility != Visibility.Visible) && MainTabs.SelectedIndex == i) HomeNavButton.IsChecked = true;
         }
+
+        OverlaysNavHeading.Visibility = destinations.Any(row => row.Tab is >= 1 and <= 4 &&
+            row.Button.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        ServicesNavHeading.Visibility = destinations.Any(row => row.Tab >= 5 && row.Button.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string T(string ru, string en) => Settings.Language == "en" ? en : ru;
@@ -1946,6 +1953,7 @@ public partial class MainWindow : Window
             GroupNumber = nextNumber, X = source.X + 35, Y = source.Y + 35,
             IconSize = source.IconSize, IconPadding = source.IconPadding, Gap = source.Gap,
             Direction = source.Direction, NotificationDirection = source.NotificationDirection,
+            PanelRows = source.PanelRows, EffectsPerRow = source.EffectsPerRow,
             ActiveOpacityPercent = source.ActiveOpacityPercent, InactiveOpacityPercent = source.InactiveOpacityPercent
         };
         Settings.BuffPanelGroups.Add(copy);
@@ -1960,11 +1968,7 @@ public partial class MainWindow : Window
             T("Удалить выбранную панель? Эффекты останутся в общем списке без панели.",
               "Delete the selected panel? Its effects will remain in the main list without a panel."),
             T("Удаление панели", "Delete panel"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes) return;
-        foreach (var effect in Settings.Effects.Where(item => item.ShowOnBuffPanel && item.GroupNumber == group.GroupNumber))
-            effect.ShowOnBuffPanel = false;
-        Settings.BuffPanelGroups.Remove(group);
-        Settings.SyncBuffPanelGroups();
+        if (answer != MessageBoxResult.Yes || !Settings.RemoveBuffPanel(group)) return;
         if (Settings.BuffPanelGroups.Count > 0) BuffPanelGroupBox.SelectedIndex = 0;
         SaveSettings();
     }
@@ -1972,6 +1976,7 @@ public partial class MainWindow : Window
     private void AddEffectToPanel_Click(object sender, RoutedEventArgs e)
     {
         if (BuffPanelGroupBox.SelectedItem is not BuffPanelGroup group || PanelEffectChoiceBox.SelectedItem is not TrackedEffect effect) return;
+        if (effect.GroupNumber != group.GroupNumber) effect.BuffPanelOrder = 0;
         effect.GroupNumber = group.GroupNumber;
         effect.ShowOnBuffPanel = true;
         effect.Enabled = true;
@@ -2128,6 +2133,7 @@ public partial class MainWindow : Window
         var wizard = new MvpTimerWizardWindow(_monsters, usesReferenceCatalog: UsesReferenceTimerCatalog,
             serverUtcOffsetMinutes: Settings.ServerUtcOffsetMinutes) { Owner = this };
         if (wizard.ShowDialog() != true || wizard.CreatedTimer is not { } timer) return;
+        timer.TabIndex = Settings.ActiveTimerTab;
         Settings.ActiveMvpTimers.Add(timer);
         MvpTimerHotkeys.RefreshNumbers(Settings.ActiveMvpTimers);
         MvpTimersGrid.SelectedItem = timer;
@@ -2144,8 +2150,16 @@ public partial class MainWindow : Window
     {
         var timer = (sender as FrameworkElement)?.DataContext as MvpTimer ?? MvpTimersGrid.SelectedItem as MvpTimer;
         if (timer is null) return;
-        timer.Restart();
-        SaveSettings();
+        var now = DateTime.UtcNow;
+        if (TryQuickRestartTimer(timer, now)) return;
+        var wizard = new MvpTimerWizardWindow(_monsters, timer, now, UsesReferenceTimerCatalog,
+            Settings.ServerUtcOffsetMinutes) { Owner = this };
+        if (wizard.ShowDialog() == true && wizard.CreatedTimer is { } draft &&
+            Settings.ActiveMvpTimers.Contains(timer))
+        {
+            timer.ApplyRestartDraft(draft);
+            SaveSettings();
+        }
     }
 
     private void ApplyMvpKillTime_Click(object sender, RoutedEventArgs e)
