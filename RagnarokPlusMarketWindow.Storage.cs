@@ -30,9 +30,11 @@ internal sealed partial class RagnarokPlusMarketWindow
             if (IsSignInPage(core.Source)) throw new RagnarokPlusSignInRequiredException();
             if (!IsStorageRequestOrigin(core.Source))
             {
-                try { await NavigateAsync(Home, token); }
-                catch (IOException) when (IsSignInPage(core.Source))
+                try { await NavigateAsync(new Uri(Home, "item-db"), token); }
+                catch (Exception ex) when (ex is IOException or TimeoutException)
                 {
+                    DebugLog.Write($"RAGNAROK+ STORAGE: stage={stage}; login-fallback={ex.GetType().Name}");
+                    core.Stop();
                     throw new RagnarokPlusSignInRequiredException();
                 }
             }
@@ -81,8 +83,8 @@ internal sealed partial class RagnarokPlusMarketWindow
                 """;
             if (await core.ExecuteScriptAsync(start).WaitAsync(token) != "true")
             {
-                EnsureStorageRequestOrigin(core.Source);
-                throw new InvalidDataException("Could not start the Ragnarok+ storage request.");
+                DebugLog.Write($"RAGNAROK+ STORAGE: stage={stage}; login-fallback=script-not-started");
+                throw new RagnarokPlusSignInRequiredException();
             }
             string? previousProgress = null;
             while (true)
@@ -95,7 +97,11 @@ internal sealed partial class RagnarokPlusMarketWindow
                     await core.ExecuteScriptAsync("delete window.__roAuraStorage").WaitAsync(token);
                     using var result = JsonDocument.Parse(json);
                     var status = result.RootElement.GetProperty("Status").GetInt32();
-                    if (status is 401 or 403) throw new RagnarokPlusSignInRequiredException();
+                    if (status is 0 or 401 or 403)
+                    {
+                        DebugLog.Write($"RAGNAROK+ STORAGE: stage={stage}; login-fallback-status={status}");
+                        throw new RagnarokPlusSignInRequiredException();
+                    }
                     if (status != 200) throw new InvalidDataException($"Ragnarok+ storage request: HTTP {status}.");
                     return StorageAnalysis.Parse(result.RootElement.GetProperty("Data"), result.RootElement.GetProperty("Meta"),
                         (mode, slot, type) => progress?.Report($"{mode} · {slot} · {type}"));

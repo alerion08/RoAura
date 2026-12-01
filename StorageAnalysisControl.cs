@@ -139,7 +139,6 @@ public sealed partial class StorageAnalysisControl : UserControl
             _entries = entries;
             RecordSnapshot(entries);
             _session.Text = T("Сессия подтверждена", "Session confirmed");
-            _login.Visibility = Visibility.Collapsed;
             Rebuild();
             var snapshot = RagnarokPlusData.LoadMarket();
             _lastImport.ToolTip = snapshot is null
@@ -150,7 +149,6 @@ public sealed partial class StorageAnalysisControl : UserControl
         }
         catch (RagnarokPlusSignInRequiredException)
         {
-            _login.Visibility = Visibility.Visible;
             _session.Text = T("Требуется вход", "Sign-in required");
             _status.Text = T("Войдите в Ragnarok+ и снова нажмите «Обновить».", "Sign in to Ragnarok+ and click Refresh again.");
         }
@@ -158,14 +156,12 @@ public sealed partial class StorageAnalysisControl : UserControl
         catch (TimeoutException ex)
         {
             DebugLog.Write($"RAGNAROK+ STORAGE READ TIMEOUT: {ex.Message}");
-            _login.Visibility = Visibility.Visible;
             _status.Text = T("Ragnarok+ не ответил вовремя. Повторите обновление или откройте вход.",
                 "Ragnarok+ did not respond in time. Try refreshing again or open sign-in.");
         }
         catch (Exception ex)
         {
             DebugLog.Write($"RAGNAROK+ STORAGE READ ERROR: {ex.GetType().Name}");
-            _login.Visibility = Visibility.Visible;
             _status.Text = T("Не удалось получить данные. Проверьте вход и привязку игрового аккаунта на Ragnarok+.",
                 "Could not read storage. Check sign-in and verify your game account is linked on Ragnarok+.");
         }

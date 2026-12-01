@@ -71,7 +71,6 @@ public sealed partial class StorageAnalysisControl
                 }
             }
         });
-        _login.Visibility = Visibility.Collapsed;
         toolbar.Children.Add(_login);
         toolbar.Children.Add(_lastImport);
         _load.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
