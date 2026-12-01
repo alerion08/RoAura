@@ -1,8 +1,10 @@
-# RoAura 3.7.1
+# RoAura 3.8.0
 
 Windows x64 overlay for Ragnarok Online. It tracks cooldowns and statuses from incoming RO packets via Npcap and displays configurable overlays.
 
 Gold Goblin calculates the value of the current SpringRO/ToC loot session using NPC sell prices, Overcharge, current Vending offers or manual price rules. The calculated value can be included in loot notifications and Zeny-per-hour statistics.
+
+Version 3.8.0 adds Ragnarok+ Storage Analysis and Crafting Assistant, updates the database, and adds timer tabs and configurable effect grids. See [3.8.0 release notes](docs/releases/3.8.0.md).
 
 Version 3.7.1 fixes automatic buff detection on Ragnarok+. See [3.7.1 release notes](docs/releases/3.7.1.md).
 
