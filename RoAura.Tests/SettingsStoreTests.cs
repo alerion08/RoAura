@@ -9,6 +9,28 @@ public sealed class SettingsStoreTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "RoAura.Tests", Guid.NewGuid().ToString("N"));
 
     [Fact]
+    public void HoverItemHotkeysStartUnassignedAndMigrationKeepsCustomBindings()
+    {
+        var settings = new AppSettings();
+        Assert.Equal("None", settings.HoverItemCatalogHotkey);
+        Assert.Equal("None", settings.HoverItemSellHotkey);
+        Assert.Equal("None", settings.HoverItemBuyHotkey);
+        var store = new SettingsStore(_root);
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(store.SettingsPath, """
+            {"SettingsVersion":15,"HoverItemCatalogHotkey":"Ctrl+Shift+F",
+             "HoverItemSellHotkey":"Ctrl+X","HoverItemBuyHotkey":"Ctrl+Shift+H"}
+            """);
+
+        settings = store.Load();
+
+        Assert.Equal("None", settings.HoverItemCatalogHotkey);
+        Assert.Equal("Ctrl+X", settings.HoverItemSellHotkey);
+        Assert.Equal("None", settings.HoverItemBuyHotkey);
+        Assert.Contains(settings.NavigationSections, row => row.Feature == AppFeature.StorageAnalysis && row.Visible);
+    }
+
+    [Fact]
     public void SeparateProfilesKeepIndependentEquipmentSnapshots()
     {
         var store = new SettingsStore(_root);
@@ -102,7 +124,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.False(store.LoadFailed);
         store.Save(settings);
         Assert.NotEqual(invalidJson, File.ReadAllText(settingsPath));
-        Assert.Equal(15, new SettingsStore(_root).Load().SettingsVersion);
+        Assert.Equal(16, new SettingsStore(_root).Load().SettingsVersion);
     }
 
     [Fact]
@@ -143,7 +165,7 @@ public sealed class SettingsStoreTests : IDisposable
         var settings = store.Load();
 
         Assert.False(store.LoadFailed);
-        Assert.Equal(15, settings.SettingsVersion);
+        Assert.Equal(16, settings.SettingsVersion);
         Assert.Equal(4242, settings.PacketServerPort);
         var copy = Assert.Single(Directory.EnumerateFiles(store.RecoveryDirectory, "settings.newer.*.json"));
         Assert.Contains("\"SettingsVersion\": 99", File.ReadAllText(copy));
@@ -395,7 +417,7 @@ public sealed class SettingsStoreTests : IDisposable
         store.Save(migrated);
         var loadedAgain = new SettingsStore(_root).Load();
 
-        Assert.Equal(15, loadedAgain.SettingsVersion);
+        Assert.Equal(16, loadedAgain.SettingsVersion);
         var skill = Assert.Single(loadedAgain.Skills);
         Assert.Equal((1, 80d, 75d, 51d),
             (skill.GroupNumber, skill.IndividualIconSize,
