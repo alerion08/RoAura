@@ -29,9 +29,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     private string _finishMoveHotkey = "Escape";
     private string _timersHotkey = "F10";
     private string _databaseHotkey = "F7";
-    private string _hoverItemCatalogHotkey = "Ctrl+Shift+F";
-    private string _hoverItemSellHotkey = "Ctrl+Shift+G";
-    private string _hoverItemBuyHotkey = "Ctrl+Shift+H";
+    private string _hoverItemCatalogHotkey = "None";
+    private string _hoverItemSellHotkey = "None";
+    private string _hoverItemBuyHotkey = "None";
     private string _questBrowserHotkey = "F6";
     private string _questTrackerHotkey = "F5";
     private string _pauseSessionHotkey = "Pause";

@@ -38,7 +38,7 @@ public partial class DatabaseOverlayWindow
             DatabaseMonster monster => (monster.LocalImagePng, "♞"),
             DatabaseItem item => (item.LocalImagePng, "◇"),
             DatabaseMap map => (map.LocalImagePng, "▧"),
-            RagnarokPlusBarterCatalog.Offer offer => (_database.Item(offer.ItemId ?? 0)?.LocalImagePng, "⇄"),
+            RagnarokPlusBarterCatalog.Offer offer => (RagnarokPlusBarterCatalog.ReadImage(offer.Icon) ?? _database.Item(offer.ItemId ?? 0)?.LocalImagePng, "⇄"),
             MarketListing listing => (_database.Item(listing.ItemId)?.LocalImagePng, "◇"),
             _ => (null, "◇")
         };

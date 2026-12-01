@@ -333,9 +333,8 @@ public partial class MainWindow : Window
             (EffectsNavButton, AppFeature.Effects, 2), (RemindersNavButton, AppFeature.Reminders, 3),
             (EquipmentNavButton, AppFeature.Equipment, 4), (MvpNavButton, AppFeature.MvpTimers, 5),
             (LootNavButton, AppFeature.Statistics, 6), (GoldGoblinNavButton, AppFeature.GoldGoblin, 7),
-            (DatabaseNavButton, AppFeature.Database, 8), (QuestsNavButton, AppFeature.Quests, 10) ];
-        StorageNavButton.Visibility = Settings.ServerProfile == GameServerProfile.RagnarokPlus ? Visibility.Visible : Visibility.Collapsed;
-        if (StorageNavButton.Visibility == Visibility.Collapsed && MainTabs.SelectedIndex == 11) HomeNavButton.IsChecked = true;
+            (DatabaseNavButton, AppFeature.Database, 8), (QuestsNavButton, AppFeature.Quests, 10),
+            (StorageNavButton, AppFeature.StorageAnalysis, 11) ];
         foreach (var (button, feature, i) in destinations)
         {
             var enabled = FeatureAvailability.CanUse(Settings.ServerProfile, Settings.PacketCaptureEnabled, feature);
@@ -351,8 +350,7 @@ public partial class MainWindow : Window
 
         OverlaysNavHeading.Visibility = destinations.Any(row => row.Tab is >= 1 and <= 4 &&
             row.Button.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
-        ServicesNavHeading.Visibility = StorageNavButton.Visibility == Visibility.Visible ||
-            destinations.Any(row => row.Tab >= 5 && row.Button.Visibility == Visibility.Visible)
+        ServicesNavHeading.Visibility = destinations.Any(row => row.Tab >= 5 && row.Button.Visibility == Visibility.Visible)
             ? Visibility.Visible : Visibility.Collapsed;
     }
 

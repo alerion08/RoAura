@@ -16,6 +16,17 @@ internal static class RagnarokPlusBarterCatalog
     private static readonly Lazy<HashSet<int>> Materials = new(() => Catalog.Value.SelectMany(offer => offer.Costs)
         .Where(cost => cost.Kind == "item" && cost.ItemId > 0).Select(cost => cost.ItemId!.Value).ToHashSet());
 
+    private static readonly Lazy<Dictionary<int, string[]>> ItemIcons = new(() => Catalog.Value
+        .SelectMany(offer => offer.Costs.Where(cost => cost.Kind == "item")
+            .Select(cost => (cost.ItemId, cost.Icon)).Prepend((offer.ItemId, offer.Icon)))
+        .Where(entry => entry.ItemId > 0 && !string.IsNullOrEmpty(entry.Icon))
+        .GroupBy(entry => entry.ItemId!.Value)
+        .ToDictionary(group => group.Key, group => group.Select(entry => entry.Icon!).Distinct().ToArray()));
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<byte[]?>> Images = new();
+
+    internal static byte[]? ReadItemImage(int id) => ItemIcons.Value.GetValueOrDefault(id)
+        ?.Select(ReadImage).FirstOrDefault(image => image is { Length: > 0 });
+
     internal static bool IsMaterial(int id) => id > 0 && Materials.Value.Contains(id);
 
     internal static IEnumerable<Offer> All => Catalog.Value;
@@ -74,7 +85,12 @@ internal static class RagnarokPlusBarterCatalog
 
     internal static byte[]? ReadImage(string? key)
     {
-        if (string.IsNullOrEmpty(key)) return null;
+        return string.IsNullOrEmpty(key) ? null :
+            Images.GetOrAdd(key, path => new Lazy<byte[]?>(() => ReadArchiveImage(path))).Value;
+    }
+
+    private static byte[]? ReadArchiveImage(string key)
+    {
         try
         {
             using var archive = ZipFile.OpenRead(CatalogPath);

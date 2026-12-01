@@ -1,6 +1,6 @@
 namespace RoAura.Models;
 
-public enum AppFeature { Home, Cooldowns, Effects, Reminders, Equipment, MvpTimers, Statistics, GoldGoblin, Database, Settings, Quests }
+public enum AppFeature { Home, Cooldowns, Effects, Reminders, Equipment, MvpTimers, Statistics, GoldGoblin, Database, Settings, Quests, StorageAnalysis }
 
 public static class FeatureAvailability
 {
@@ -11,6 +11,7 @@ public static class FeatureAvailability
         {
             AppFeature.GoldGoblin => GameServerProfile.SupportsGoldGoblin(server),
             AppFeature.Database => GameServerProfile.SupportsDatabaseOverlay(server),
+            AppFeature.StorageAnalysis => server == GameServerProfile.RagnarokPlus,
             _ => true
         });
 }
