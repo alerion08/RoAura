@@ -1,4 +1,4 @@
-# RoAura 3.8.0 — guides
+# RoAura 3.8.1 — guides
 
 - Русская инструкция: `GUIDE_RU.md`
 - English guide: `GUIDE_EN.md`

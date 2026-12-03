@@ -1,3 +1,15 @@
+# RoAura 3.8.1
+
+## Русский
+
+- **Ragnarok+.** Исправлено преждевременное исчезновение активных бафов с панели «Эффекты» при кратком пропуске данных в захвате игрового соединения.
+
+## English
+
+- **Ragnarok+.** Fixed active buffs disappearing early from the Effects panel when packet capture briefly misses data on the current game connection.
+
+---
+
 # RoAura 3.8.0
 
 ## Русский
