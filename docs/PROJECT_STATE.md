@@ -8,6 +8,11 @@
 - The Ragnarok+ catalog updater serves the 2026-12-01 archive with combat stats for 478 monsters and restored spawn links.
 - Live acceptance remains open for an expired Ragnarok+ WebView session, full inventories in both modes, and in-game timer and effect panel interactions.
 
+## Ragnarok+ effect tracking investigation
+
+- A gap in the captured TCP sequence previously closed the tracking source and cleared active effects. The fix branch keeps the Ragnarok+ source and player identity across a capture gap while resetting scanner state. A full stream reset still invalidates the previous source.
+- Live verification is pending for the reported disappearance of active Priest effects.
+
 ## Previous published baseline — RoAura 3.7.1
 
 - [v3.7.1](https://github.com/alerion08/RoAura/releases/tag/v3.7.1) was published from main commit `59fb53eda45f2961ab02c9156945805be1caaa16` after PR #27. Start subsequent work from current `main`.

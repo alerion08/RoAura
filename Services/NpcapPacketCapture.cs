@@ -710,10 +710,11 @@ public sealed class NpcapPacketCapture : IDisposable
                          identity.IdentitySource, DateTime.UtcNow))
                 StatusChanged?.Invoke(pending);
         }
-        scanner.StreamReset += () =>
+        scanner.StreamReset += captureGap =>
         {
             if (!source.IsActive || generation != Volatile.Read(ref _generation)) return;
-            CloseTrackingSource(packetFlow, source);
+            bool keepSource = captureGap && logRagnarokPlusStatistics;
+            if (!keepSource) CloseTrackingSource(packetFlow, source);
             hiding.Reset();
             statusSkillCorrelation?.Reset();
             correlatedHiding?.Reset();
@@ -721,7 +722,7 @@ public sealed class NpcapPacketCapture : IDisposable
             pendingStatuses.Reset();
             equipmentCache.Clear();
             pendingEquipmentEvents.Clear();
-            source = RegisterTrackingSource(generation, packetFlow);
+            if (!keepSource) source = RegisterTrackingSource(generation, packetFlow);
         };
         scanner.StatusChanged += packet => Forward(generation, () =>
         {
@@ -1331,7 +1332,7 @@ internal sealed class TcpFlowState
             // the next observed TCP segment.
             DebugLog.Write($"TCP STREAM GAP: expected={_nextSequence}; actual={sequence}; " +
                            $"missing={unchecked((uint)(sequence - _nextSequence))}");
-            _scanner.ResetStream();
+            _scanner.ResetStream(captureGap: true);
             ProcessContiguous(sequence, payload);
         }
     }
