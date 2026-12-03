@@ -1,5 +1,9 @@
 # RoAura UI specification
 
+## Ragnarok+ packet effects
+
+In 3.8.1 a capture gap within the current TCP connection keeps the existing effect icons and countdown deadlines. Full stream resets invalidate the old packet source.
+
 ## Ragnarok+ Storage Analysis in 3.8.0
 
 Navigation preferences control visibility of Storage Analysis. Its visible entry is disabled outside Ragnarok+. The toolbar groups Refresh and Sign in to Ragnarok+. Refresh uses the Market account session and opens sign-in when needed. The Softcore and Hardcore selector switches inventory. Each history point shows quantity and snapshot time. Crafting Assistant displays readiness, craftable quantity and unit cost.

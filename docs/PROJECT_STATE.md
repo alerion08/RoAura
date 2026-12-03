@@ -1,17 +1,19 @@
 # Project state
 
-## Current published baseline — RoAura 3.8.0
+## Current published baseline — RoAura 3.8.1
 
-- [v3.8.0](https://github.com/alerion08/RoAura/releases/tag/v3.8.0) was published from main commit `b312a0f6f307709fe750c91e180e5ed96d073071` through PR #29. The latest-release endpoint advertises 3.8.0 and its Setup executable to the updater. Start new work from current main. The released integration branch is historical.
+- [v3.8.1](https://github.com/alerion08/RoAura/releases/tag/v3.8.1) was published from main commit `00e3a9a8a5780ef560a054e5f2815bf2112e0ac0` through PR #31. The latest release provides the Windows Setup, portable ZIP and SHA-256 checksums.
+- This hotfix keeps confirmed Ragnarok+ effects and their original timer deadlines when packet capture skips data within the same TCP connection. Full stream resets still invalidate the previous source. The hotfix is isolated in commit `a68a4da09c02d0231ecbd5b0e5828663dd0e9bb9`.
+- [Windows publication](https://github.com/alerion08/RoAura/actions/runs/47182831448) passed 497 tests, startup and input checks, both package builds and silent installation verification.
+- Live verification of the originally reported Priest scenario is pending. The automated regression covers source and player identity continuity across a capture gap and invalidation on a full reset.
+
+## Previous published baseline — RoAura 3.8.0
+
+- [v3.8.0](https://github.com/alerion08/RoAura/releases/tag/v3.8.0) was published from main commit `b312a0f6f307709fe750c91e180e5ed96d073071` through PR #29. The released integration branch is historical.
 - This release includes Ragnarok+ Storage Analysis and Crafting Assistant, the redesigned database and barter tools, timer tabs and per-timer restart, configurable effect panels, and optional BETA hover shortcuts. See [release notes](releases/3.8.0.md).
 - [Windows publication](https://github.com/alerion08/RoAura/actions/runs/46643123338) passed 496 tests, startup/input checks, package verification and silent installation. Setup, portable ZIP and SHA-256 checksums are available.
 - The Ragnarok+ catalog updater serves the 2026-12-01 archive with combat stats for 478 monsters and restored spawn links.
 - Live acceptance remains open for an expired Ragnarok+ WebView session, full inventories in both modes, and in-game timer and effect panel interactions.
-
-## Ragnarok+ effect tracking investigation
-
-- A gap in the captured TCP sequence previously closed the tracking source and cleared active effects. The fix branch keeps the Ragnarok+ source and player identity across a capture gap while resetting scanner state. A full stream reset still invalidates the previous source.
-- Live verification is pending for the reported disappearance of active Priest effects.
 
 ## Previous published baseline — RoAura 3.7.1
 
