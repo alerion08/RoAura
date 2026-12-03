@@ -1,4 +1,4 @@
-# RoAura 3.8.0 — user guide
+# RoAura 3.8.1 — user guide
 
 ## Ragnarok+ Storage Analysis (BETA)
 

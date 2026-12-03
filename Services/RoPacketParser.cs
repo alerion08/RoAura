@@ -110,7 +110,7 @@ public sealed class RoPacketStreamScanner
     }
 
     public event Action<RoStatusPacket>? StatusChanged;
-    public event Action? StreamReset;
+    public event Action<bool>? StreamReset;
     public event Action<RoPacketLayoutProbe>? LayoutProbed;
     public bool CaptureStatusWireBytes { get; set; }
     public event Action<RoSelfAidPacket>? SelfAidObserved;
@@ -141,7 +141,7 @@ public sealed class RoPacketStreamScanner
     internal event Action<CharacterRosterLevel[]>? CharacterRosterObserved;
     public event Action<RoZenyPacket>? ZenyChanged;
 
-    public void ResetStream()
+    public void ResetStream(bool captureGap = false)
     {
         FlushPendingLoot();
         _carry = [];
@@ -149,7 +149,7 @@ public sealed class RoPacketStreamScanner
         _streamOffset = 0;
         _inventoryEquipment.Clear();
         LootDiagnostics?.ResetStream();
-        StreamReset?.Invoke();
+        StreamReset?.Invoke(captureGap);
     }
 
     public void Process(ReadOnlySpan<byte> payload)

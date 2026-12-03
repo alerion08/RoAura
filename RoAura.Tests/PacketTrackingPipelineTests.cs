@@ -76,6 +76,29 @@ public sealed class PacketTrackingPipelineTests
     }
 
     [Fact]
+    public void RagnarokPlus_capture_gap_keeps_tracking_source_and_self_identity()
+    {
+        using var capture = new NpcapPacketCapture();
+        var flow = Flow(50001);
+        var scanner = Scanner(capture, flow, ragnarokPlus: true);
+        Identity(capture).Observe(flow, 4200, "ZC_AID");
+        var packets = new List<RoPacketObservation<RoStatusPacket>>();
+        capture.StatusChanged += packets.Add;
+        var stream = new TcpFlowState(scanner);
+
+        stream.Process(100, Status(4200));
+        var first = Assert.Single(packets);
+        stream.Process(130, Status(4200));
+
+        Assert.Equal(2, packets.Count);
+        Assert.Same(first.Source, packets[1].Source);
+        Assert.True(capture.IsCurrentObservation(first));
+        Assert.True(packets[1].IsOwnActor(4200));
+        scanner.ResetStream();
+        Assert.False(capture.IsCurrentObservation(first));
+    }
+
+    [Fact]
     public void Known_character_flow_rejects_other_connection_even_with_same_actor_id()
     {
         using var capture = new NpcapPacketCapture();
@@ -152,10 +175,11 @@ public sealed class PacketTrackingPipelineTests
         (PlayerAidObserver)typeof(NpcapPacketCapture).GetField("_playerAidObserver",
             BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(capture)!;
 
-    private static RoPacketStreamScanner Scanner(NpcapPacketCapture capture, CharacterSessionFlow flow) =>
+    private static RoPacketStreamScanner Scanner(NpcapPacketCapture capture, CharacterSessionFlow flow,
+        bool ragnarokPlus = false) =>
         (RoPacketStreamScanner)typeof(NpcapPacketCapture).GetMethod("CreateScanner",
             BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(capture,
-            [0, flow, false, null, null])!;
+            [0, flow, ragnarokPlus, null, null])!;
 
     private static byte[] Status(uint actor)
     {
